@@ -33,6 +33,16 @@ export type MedilinkSettings = MedilinkConfig & {
   benefitChecksEnabled: boolean;
 };
 
+export type CredentialStatus = {
+  configured: boolean;
+  source: "console" | "server" | null;
+  clientId: number | null;
+  usernameHint: string | null;
+  updatedAt: string | null;
+  updatedBy: string | null;
+  encryptionAvailable: boolean;
+};
+
 export type MedilinkProvider = { id: string; name: string; hpcsa: string };
 
 const base = (tenantId: string) =>
@@ -44,6 +54,16 @@ export const medilinkService = {
   save: async (tenantId: string, values: MedilinkConfig) =>
     (await API.put<MedilinkSettings>(`${base(tenantId)}/settings`, values))
       .data,
+  credentials: async (tenantId: string) =>
+    (await API.get<CredentialStatus>(`${base(tenantId)}/credentials`)).data,
+  saveCredentials: async (
+    tenantId: string,
+    values: { clientId: number; username: string; password: string },
+  ) =>
+    (await API.put<CredentialStatus>(`${base(tenantId)}/credentials`, values))
+      .data,
+  deleteCredentials: async (tenantId: string) =>
+    (await API.delete<CredentialStatus>(`${base(tenantId)}/credentials`)).data,
   providers: async (tenantId: string) =>
     (await API.get<MedilinkProvider[]>(`${base(tenantId)}/providers`)).data,
   schemes: async (tenantId: string) =>

@@ -1536,3 +1536,18 @@
     font-size: 12px;
   }
 }
+
+/* Side panels and their dimmer start below the support banner instead of
+   sliding under it. The banner stays clickable while a panel is open. */
+body:has(.gp-support-banner) [data-portal-layer="sheet"],
+body:has(.gp-support-banner) [data-portal-layer="overlay"] {
+  top: 44px !important;
+  height: calc(100dvh - 44px) !important;
+}
+@media (max-width: 640px) {
+  body:has(.gp-support-banner) [data-portal-layer="sheet"],
+  body:has(.gp-support-banner) [data-portal-layer="overlay"] {
+    top: 64px !important;
+    height: calc(100dvh - 64px) !important;
+  }
+}

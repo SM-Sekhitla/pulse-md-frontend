@@ -64,6 +64,7 @@ export function AdminMedilinkSettings() {
                 label="Open Claims as this practice's owner"
               />
             </div>
+            <PracticeCredentials key={`cred-${tenantId}`} tenantId={tenantId} />
             <MedilinkSettings key={tenantId} tenantId={tenantId} />
           </>
         ) : (
@@ -72,6 +73,175 @@ export function AdminMedilinkSettings() {
           </p>
         )}
       </details>
+    </section>
+  );
+}
+
+// Write-only credential provisioning. The password is sent once and never
+// read back: the server returns only a status (client ID, username hint).
+function PracticeCredentials({ tenantId }: { tenantId: string }) {
+  const queryClient = useQueryClient();
+  const status = useQuery({
+    queryKey: ["admin-medilink-credentials", tenantId],
+    queryFn: () => medilinkService.credentials(tenantId),
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const [clientId, setClientId] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+
+  const refresh = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ["admin-medilink-credentials", tenantId],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["admin-medilink-settings", tenantId],
+      }),
+    ]);
+  };
+
+  const info = status.data;
+  const valid =
+    /^[0-9]+$/.test(clientId) &&
+    Number(clientId) > 0 &&
+    username.trim().length > 0 &&
+    password.length > 0;
+
+  return (
+    <section className="mt-4 rounded-xl border p-5 space-y-4">
+      <div>
+        <h3 className="font-semibold">Medilink credentials for this practice</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Enter the client ID, username and password Medilink issued for this
+          practice. They are stored encrypted and can never be viewed again,
+          only replaced or removed.
+        </p>
+      </div>
+      {status.isPending ? (
+        <p role="status" className="text-sm">
+          Checking…
+        </p>
+      ) : status.error ? (
+        <p role="alert" className="text-sm">
+          {getApiErrorMessage(status.error)}
+        </p>
+      ) : info ? (
+        <div
+          className={`rounded-lg border px-3 py-2 text-sm ${info.configured ? "border-green-200 bg-green-50" : "border-amber-200 bg-amber-50"}`}
+        >
+          {info.configured ? (
+            <>
+              <CheckCircle2 className="mr-1 inline h-4 w-4" />
+              Configured{" "}
+              {info.source === "server"
+                ? "from the server environment (legacy)"
+                : "in the console"}
+              . Client ID {info.clientId}, username {info.usernameHint}
+              {info.updatedAt
+                ? `, updated ${new Date(info.updatedAt).toLocaleString()}`
+                : ""}
+              .
+            </>
+          ) : (
+            <>
+              <AlertCircle className="mr-1 inline h-4 w-4" />
+              No credentials yet. This practice cannot use Medilink until you
+              add them.
+            </>
+          )}
+          {!info.encryptionAvailable && (
+            <p className="mt-1 font-medium">
+              Server encryption is not configured, so credentials cannot be
+              stored.
+            </p>
+          )}
+        </div>
+      ) : null}
+      <ActionForm
+        className="grid gap-3 md:grid-cols-3"
+        autoComplete="off"
+        onSubmit={async () => {
+          try {
+            await medilinkService.saveCredentials(tenantId, {
+              clientId: Number(clientId),
+              username: username.trim(),
+              password,
+            });
+            setClientId("");
+            setUsername("");
+            setPassword("");
+            toast.success("Credentials saved for this practice.");
+            await refresh();
+          } catch (error) {
+            toast.error(getApiErrorMessage(error));
+          }
+        }}
+      >
+        <label className="text-sm">
+          Client ID
+          <input
+            className={input}
+            inputMode="numeric"
+            value={clientId}
+            onChange={(e) => setClientId(e.target.value)}
+            autoComplete="off"
+          />
+        </label>
+        <label className="text-sm">
+          Username
+          <input
+            className={input}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="off"
+          />
+        </label>
+        <label className="text-sm">
+          Password
+          <input
+            className={input}
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+          />
+        </label>
+        <div className="flex flex-wrap gap-2 md:col-span-3">
+          <ActionButton
+            type="submit"
+            disabled={!valid || info?.encryptionAvailable === false}
+            className="gp-button gp-button-yellow"
+          >
+            {info?.configured ? "Replace credentials" : "Save credentials"}
+          </ActionButton>
+          {info?.configured && info.source === "console" && (
+            <ActionButton
+              type="button"
+              className="gp-button border"
+              onClick={async () => {
+                if (
+                  !window.confirm(
+                    "Remove this practice's Medilink credentials? Claims and membership checks will stop working for it.",
+                  )
+                )
+                  return;
+                try {
+                  await medilinkService.deleteCredentials(tenantId);
+                  toast.success("Credentials removed.");
+                  await refresh();
+                } catch (error) {
+                  toast.error(getApiErrorMessage(error));
+                }
+              }}
+            >
+              <Trash2 className="mr-1 inline h-4 w-4" />
+              Remove
+            </ActionButton>
+          )}
+        </div>
+      </ActionForm>
     </section>
   );
 }

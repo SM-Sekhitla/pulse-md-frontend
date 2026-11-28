@@ -39,7 +39,7 @@ export function ImpersonationBanner() {
   return (
     <div
       role="alert"
-      className="gp-support-banner fixed inset-x-0 top-0 z-[60] flex items-center justify-between gap-3 bg-[#B91C1C] px-4 text-[13px] text-white"
+      className="gp-support-banner pointer-events-auto fixed inset-x-0 top-0 z-[60] flex items-center justify-between gap-3 bg-[#B91C1C] px-4 text-[13px] text-white"
     >
       <div className="flex items-center gap-2">
         <ShieldAlert size={16} aria-hidden="true" />
