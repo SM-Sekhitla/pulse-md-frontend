@@ -215,7 +215,7 @@ function AllPractices() {
         }}
       >
         <SheetContent
-          side="left"
+          side="right"
           className="w-full overflow-y-auto bg-surface p-0 sm:max-w-[520px]"
         >
           {selected && (
