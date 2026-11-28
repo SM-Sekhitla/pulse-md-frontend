@@ -1,7 +1,7 @@
 import { InvoicePayments } from "@/components/invoice-payments";
 import { ActionButton } from "@/components/action-feedback";
 import { createFileRoute, Link } from "@/lib/router-compat";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Badge } from "@/components/badge-pill";
 import { formatZAR } from "@/lib/pricing";
@@ -11,6 +11,7 @@ import { Info, Plus, Printer, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { useData } from "@/context/AppDataProvider";
 import { ICD10_CODES, TARIFF_CODES, type Icd10Code } from "@/lib/medical-aid";
+import { suggestIcdCodes } from "@/lib/icd-suggestions";
 import type { Invoice } from "@/types/invoice";
 import type { Patient } from "@/types/patient";
 import { useQuery } from "@tanstack/react-query";
@@ -290,8 +291,16 @@ function NewInvoiceModal({
   const [dependantCode, setDependantCode] = useState(
     selectedPatient?.dependantCode ?? "",
   );
+  const { invoice: invoiceData } = useData();
   const [icdQuery, setIcdQuery] = useState("");
   const [icdCodes, setIcdCodes] = useState<Icd10Code[]>([]);
+  const suggestedIcd = useMemo(
+    () =>
+      suggestIcdCodes(invoiceData.invoices, ICD10_CODES, {
+        exclude: icdCodes.map((item) => item.code),
+      }),
+    [invoiceData.invoices, icdCodes],
+  );
   const [tariffs, setTariffs] = useState([
     { ...TARIFF_CODES[1], quantity: 1, amount: TARIFF_CODES[1].rate },
   ]);
@@ -515,6 +524,38 @@ function NewInvoiceModal({
             placeholder="Search by code or description..."
             className={`${inputClass} mt-1`}
           />
+          {!icdQuery && suggestedIcd.length > 0 && (
+            <div className="mt-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Frequently used by your practice
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                {suggestedIcd.map((code) => (
+                  <ActionButton
+                    key={code.code}
+                    type="button"
+                    title={code.description}
+                    onClick={() =>
+                      setIcdCodes((current) =>
+                        current.some((item) => item.code === code.code)
+                          ? current
+                          : [...current, code],
+                      )
+                    }
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-white px-3 py-1 text-[12.5px] hover:border-blue hover:bg-blue-tint"
+                  >
+                    <Plus className="h-3 w-3 shrink-0 text-blue" />
+                    <span className="font-mono font-semibold text-navy">
+                      {code.code}
+                    </span>
+                    <span className="truncate text-muted-foreground">
+                      {code.description}
+                    </span>
+                  </ActionButton>
+                ))}
+              </div>
+            </div>
+          )}
           {icdQuery && (
             <div className="mt-2 max-h-44 overflow-y-auto rounded-md border border-border bg-white">
               {filteredIcd.map((code) => (
