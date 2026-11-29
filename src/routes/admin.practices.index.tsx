@@ -20,6 +20,8 @@ import type { TenantStatus } from "@/types/tenant";
 import { format, parseISO } from "date-fns";
 import { useData } from "@/context/AppDataProvider";
 import { ImpersonatePracticeButton } from "@/components/impersonate-practice-dialog";
+import { useQuery } from "@tanstack/react-query";
+import { medilinkService } from "@/services/medilink";
 import { planPrice, formatZAR } from "@/lib/pricing";
 import {
   Sheet,
@@ -265,6 +267,21 @@ function PracticeDrawer({
   const owner = t.owner;
   const modules = t.enabledModules ?? [];
   const [copied, setCopied] = useState(false);
+  const medilink = useQuery({
+    queryKey: ["admin-medilink-settings", t.id],
+    queryFn: () => medilinkService.settings(t.id),
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const medilinkLabel = medilink.isPending
+    ? "Checking…"
+    : medilink.isError
+      ? "Unknown"
+      : medilink.data.claimsReady
+        ? "Ready"
+        : medilink.data.claimsEnabled
+          ? "Setup incomplete"
+          : "Off";
   const initials = t.name
     .split(/\s+/)
     .filter(Boolean)
@@ -361,6 +378,7 @@ function PracticeDrawer({
           <DrawerRow label="VAT" value={t.vat || "-"} mono />
           <DrawerRow label="Registered" value={fmt(t.createdAt, true)} />
           <DrawerRow label="Approved" value={fmt(t.approvedAt, true)} />
+          <DrawerRow label="Medilink claims" value={medilinkLabel} />
           {t.status === "rejected" && (
             <DrawerRow label="Rejection reason" value={t.rejectionReason || "-"} />
           )}

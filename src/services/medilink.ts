@@ -6,6 +6,7 @@ export type MedilinkConfig = {
   environment: "sandbox";
   wireVersion: string;
   membershipLookupEnabled: boolean;
+  claimsEnabled: boolean;
   supplierName: string;
   supplierBhf: string;
   supplierHpcsa: string;
@@ -31,16 +32,18 @@ export type MedilinkSettings = MedilinkConfig & {
   } | null;
   submissionEnabled: boolean;
   benefitChecksEnabled: boolean;
+  claimsReady: boolean;
+  readiness: Array<{ key: string; label: string; ok: boolean }>;
+  live: { available: boolean; reason: string };
 };
 
-export type CredentialStatus = {
+export type VendorAccount = {
+  environment: "sandbox" | "live";
   configured: boolean;
-  source: "console" | "server" | null;
   clientId: number | null;
   usernameHint: string | null;
-  updatedAt: string | null;
-  updatedBy: string | null;
-  encryptionAvailable: boolean;
+  issue: string | null;
+  usable: boolean;
 };
 
 export type MedilinkProvider = { id: string; name: string; hpcsa: string };
@@ -54,16 +57,6 @@ export const medilinkService = {
   save: async (tenantId: string, values: MedilinkConfig) =>
     (await API.put<MedilinkSettings>(`${base(tenantId)}/settings`, values))
       .data,
-  credentials: async (tenantId: string) =>
-    (await API.get<CredentialStatus>(`${base(tenantId)}/credentials`)).data,
-  saveCredentials: async (
-    tenantId: string,
-    values: { clientId: number; username: string; password: string },
-  ) =>
-    (await API.put<CredentialStatus>(`${base(tenantId)}/credentials`, values))
-      .data,
-  deleteCredentials: async (tenantId: string) =>
-    (await API.delete<CredentialStatus>(`${base(tenantId)}/credentials`)).data,
   providers: async (tenantId: string) =>
     (await API.get<MedilinkProvider[]>(`${base(tenantId)}/providers`)).data,
   schemes: async (tenantId: string) =>
@@ -81,13 +74,19 @@ export const medilinkService = {
         authenticationEnabled: boolean;
         serverIssue: string | null;
         environment: "sandbox";
+        accounts: VendorAccount[];
       }>("/admin/integrations/medilink/platform/status")
     ).data,
-  testPlatform: () =>
-    testConnection("/admin/integrations/medilink/platform/test-connection"),
+  testPlatform: (environment: "sandbox" | "live" = "sandbox") =>
+    testConnection("/admin/integrations/medilink/platform/test-connection", {
+      environment,
+    }),
 };
 
-async function testConnection(path: string, payload?: { revision: number }) {
+async function testConnection(
+  path: string,
+  payload?: { revision: number } | { environment: string },
+) {
   try {
     return (
       await API.post<{ status: string; message: string }>(path, payload, {
@@ -98,11 +97,11 @@ async function testConnection(path: string, payload?: { revision: number }) {
     // Only display known, sanitised connection failures; never an upstream body.
     const messages = [
       "Sandbox authentication is disabled on the server.",
-      "Medilink server credentials are incorrectly configured.",
-      "Configure both platform development username and password on the backend.",
-      "Configure a platform development username and password on the backend to select the account to test.",
-      "Configure platform development credentials on the backend.",
-      "Ask your platform administrator to configure sandbox credentials for this practice.",
+      "Configure the Medilink vendor account on the backend.",
+      "Configure both the Medilink vendor username and password on the backend.",
+      "Configure the Medilink vendor client ID on the backend.",
+      "The Medilink vendor client ID must be a positive whole number.",
+      "Live authentication is not available yet.",
       "Medilink authentication is busy. Try again shortly.",
       "Medilink rejected the authentication request. Check the request format and development account details.",
       "Medilink rejected the authentication Content-Type. Confirm the required header with Medilink.",

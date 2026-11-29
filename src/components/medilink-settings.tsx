@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, CheckCircle2, Link2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ActionButton, ActionForm } from "@/components/action-feedback";
+import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/context/AuthContext";
 import { ImpersonatePracticeButton } from "@/components/impersonate-practice-dialog";
 import { useData } from "@/context/AppDataProvider";
@@ -31,14 +32,14 @@ export function AdminMedilinkSettings() {
         <div className="label-caps">Integrations</div>
         <h2 className="text-lg font-semibold">Medilink administration</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Test the platform’s development token connection. No practice setup is
-          needed.
+          PulseMD uses one Medilink vendor account for every practice. Check it
+          here, then switch claims on for each practice below.
         </p>
       </div>
       <PlatformConnection />
       <details className="rounded-xl border p-5">
         <summary className="cursor-pointer font-semibold">
-          Practice membership &amp; claims setup (later)
+          Practice claims &amp; membership setup
         </summary>
         <label className="mt-4 block text-sm">
           Practice
@@ -64,7 +65,6 @@ export function AdminMedilinkSettings() {
                 label="Open Claims as this practice's owner"
               />
             </div>
-            <PracticeCredentials key={`cred-${tenantId}`} tenantId={tenantId} />
             <MedilinkSettings key={tenantId} tenantId={tenantId} />
           </>
         ) : (
@@ -77,175 +77,6 @@ export function AdminMedilinkSettings() {
   );
 }
 
-// Write-only credential provisioning. The password is sent once and never
-// read back: the server returns only a status (client ID, username hint).
-function PracticeCredentials({ tenantId }: { tenantId: string }) {
-  const queryClient = useQueryClient();
-  const status = useQuery({
-    queryKey: ["admin-medilink-credentials", tenantId],
-    queryFn: () => medilinkService.credentials(tenantId),
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
-  const [clientId, setClientId] = useState("");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-
-  const refresh = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: ["admin-medilink-credentials", tenantId],
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ["admin-medilink-settings", tenantId],
-      }),
-    ]);
-  };
-
-  const info = status.data;
-  const valid =
-    /^[0-9]+$/.test(clientId) &&
-    Number(clientId) > 0 &&
-    username.trim().length > 0 &&
-    password.length > 0;
-
-  return (
-    <section className="mt-4 rounded-xl border p-5 space-y-4">
-      <div>
-        <h3 className="font-semibold">Medilink credentials for this practice</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Enter the client ID, username and password Medilink issued for this
-          practice. They are stored encrypted and can never be viewed again,
-          only replaced or removed.
-        </p>
-      </div>
-      {status.isPending ? (
-        <p role="status" className="text-sm">
-          Checking…
-        </p>
-      ) : status.error ? (
-        <p role="alert" className="text-sm">
-          {getApiErrorMessage(status.error)}
-        </p>
-      ) : info ? (
-        <div
-          className={`rounded-lg border px-3 py-2 text-sm ${info.configured ? "border-green-200 bg-green-50" : "border-amber-200 bg-amber-50"}`}
-        >
-          {info.configured ? (
-            <>
-              <CheckCircle2 className="mr-1 inline h-4 w-4" />
-              Configured{" "}
-              {info.source === "server"
-                ? "from the server environment (legacy)"
-                : "in the console"}
-              . Client ID {info.clientId}, username {info.usernameHint}
-              {info.updatedAt
-                ? `, updated ${new Date(info.updatedAt).toLocaleString()}`
-                : ""}
-              .
-            </>
-          ) : (
-            <>
-              <AlertCircle className="mr-1 inline h-4 w-4" />
-              No credentials yet. This practice cannot use Medilink until you
-              add them.
-            </>
-          )}
-          {!info.encryptionAvailable && (
-            <p className="mt-1 font-medium">
-              Server encryption is not configured, so credentials cannot be
-              stored.
-            </p>
-          )}
-        </div>
-      ) : null}
-      <ActionForm
-        className="grid gap-3 md:grid-cols-3"
-        autoComplete="off"
-        onSubmit={async () => {
-          try {
-            await medilinkService.saveCredentials(tenantId, {
-              clientId: Number(clientId),
-              username: username.trim(),
-              password,
-            });
-            setClientId("");
-            setUsername("");
-            setPassword("");
-            toast.success("Credentials saved for this practice.");
-            await refresh();
-          } catch (error) {
-            toast.error(getApiErrorMessage(error));
-          }
-        }}
-      >
-        <label className="text-sm">
-          Client ID
-          <input
-            className={input}
-            inputMode="numeric"
-            value={clientId}
-            onChange={(e) => setClientId(e.target.value)}
-            autoComplete="off"
-          />
-        </label>
-        <label className="text-sm">
-          Username
-          <input
-            className={input}
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoComplete="off"
-          />
-        </label>
-        <label className="text-sm">
-          Password
-          <input
-            className={input}
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="new-password"
-          />
-        </label>
-        <div className="flex flex-wrap gap-2 md:col-span-3">
-          <ActionButton
-            type="submit"
-            disabled={!valid || info?.encryptionAvailable === false}
-            className="gp-button gp-button-yellow"
-          >
-            {info?.configured ? "Replace credentials" : "Save credentials"}
-          </ActionButton>
-          {info?.configured && info.source === "console" && (
-            <ActionButton
-              type="button"
-              className="gp-button border"
-              onClick={async () => {
-                if (
-                  !window.confirm(
-                    "Remove this practice's Medilink credentials? Claims and membership checks will stop working for it.",
-                  )
-                )
-                  return;
-                try {
-                  await medilinkService.deleteCredentials(tenantId);
-                  toast.success("Credentials removed.");
-                  await refresh();
-                } catch (error) {
-                  toast.error(getApiErrorMessage(error));
-                }
-              }}
-            >
-              <Trash2 className="mr-1 inline h-4 w-4" />
-              Remove
-            </ActionButton>
-          )}
-        </div>
-      </ActionForm>
-    </section>
-  );
-}
-
 function PlatformConnection() {
   const query = useQuery({
     queryKey: ["admin-medilink-platform-status"],
@@ -253,11 +84,11 @@ function PlatformConnection() {
     retry: false,
     refetchOnWindowFocus: false,
   });
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(
-    null,
-  );
-  const [testing, setTesting] = useState(false);
-  if (query.isPending) return <p role="status">Checking platform setup…</p>;
+  const [results, setResults] = useState<
+    Record<string, { ok: boolean; message: string } | undefined>
+  >({});
+  const [testing, setTesting] = useState<string | null>(null);
+  if (query.isPending) return <p role="status">Checking vendor account…</p>;
   if (query.isError)
     return (
       <div role="alert" className="space-y-3 text-sm">
@@ -274,79 +105,125 @@ function PlatformConnection() {
       </div>
     );
   const status = query.data;
-  const blocker =
-    status.serverIssue ||
-    (!status.credentialsPresent
-      ? "Add your development username and password to the backend environment."
-      : "") ||
-    (!status.authenticationEnabled
-      ? "Set MEDILINK_SANDBOX_AUTH_ENABLED=true on the backend and redeploy."
-      : "");
+  const accounts = status.accounts ?? [];
   return (
     <section className="rounded-xl border bg-surface p-5 space-y-4">
       <div>
-        <div className="label-caps">Development only</div>
-        <h3 className="mt-1 text-lg font-semibold">Platform connection</h3>
+        <div className="label-caps">Vendor account</div>
+        <h3 className="mt-1 text-lg font-semibold">
+          Medilink account for PulseMD
+        </h3>
         <p className="mt-2 text-sm text-muted-foreground">
-          Click to request a development access token from Medilink. No practice
-          ID, BHF or routing code is needed.
+          One client ID, username and password issued to PulseMD. It serves
+          every practice and is set in the backend environment, so it is never
+          shown or stored here.
         </p>
       </div>
-      {blocker && (
+      {status.serverIssue && (
         <p role="status" className="text-sm text-amber-800">
-          {blocker}
+          {status.serverIssue}
         </p>
       )}
-      <ActionButton
-        type="button"
-        className="gp-button gp-button-yellow"
-        disabled={Boolean(blocker) || testing}
-        onClick={async () => {
-          setTesting(true);
-          setResult(null);
-          try {
-            const response = await medilinkService.testPlatform();
-            setResult({ ok: true, message: response.message });
-            toast.success("Development token received.");
-          } catch (error) {
-            setResult({ ok: false, message: getApiErrorMessage(error) });
-            throw error;
-          } finally {
-            setTesting(false);
-          }
-        }}
-      >
-        {testing ? "Requesting token…" : "Test platform connection"}
-      </ActionButton>
-      {result && (
-        <div
-          role={result.ok ? "status" : "alert"}
-          className={`rounded-lg border p-4 text-sm ${result.ok ? "text-green-800" : "text-red-700"}`}
-        >
-          <p className="font-semibold">
-            {result.ok ? "Token received" : "Token request failed"}
-          </p>
-          <p className="mt-1">{result.message}</p>
-        </div>
+      {!status.authenticationEnabled && (
+        <p role="status" className="text-sm text-amber-800">
+          Set MEDILINK_SANDBOX_AUTH_ENABLED=true on the backend and restart it.
+        </p>
       )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {accounts.map((account) => {
+          const result = results[account.environment];
+          const blocker =
+            !account.usable ||
+            !account.configured ||
+            !status.authenticationEnabled;
+          return (
+            <div
+              key={account.environment}
+              className="rounded-lg border bg-white p-4 text-sm space-y-2"
+            >
+              <div className="flex items-center justify-between">
+                <p className="font-semibold capitalize">
+                  {account.environment === "sandbox" ? "Sandbox (dev)" : "Live"}
+                </p>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${account.configured ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}
+                >
+                  {account.configured ? "Configured" : "Not set"}
+                </span>
+              </div>
+              <p className="text-muted-foreground">
+                {account.configured
+                  ? `Client ID ${account.clientId}, username ${account.usernameHint}`
+                  : account.issue ||
+                    `Set MEDILINK_${account.environment.toUpperCase()}_CLIENT_ID, _USERNAME and _PASSWORD on the backend.`}
+              </p>
+              {account.usable ? (
+                <ActionButton
+                  type="button"
+                  className="gp-button border"
+                  disabled={blocker || testing !== null}
+                  onClick={async () => {
+                    setTesting(account.environment);
+                    setResults((r) => ({ ...r, [account.environment]: undefined }));
+                    try {
+                      const response = await medilinkService.testPlatform(
+                        account.environment,
+                      );
+                      setResults((r) => ({
+                        ...r,
+                        [account.environment]: { ok: true, message: response.message },
+                      }));
+                      toast.success("Token received.");
+                    } catch (error) {
+                      setResults((r) => ({
+                        ...r,
+                        [account.environment]: {
+                          ok: false,
+                          message: getApiErrorMessage(error),
+                        },
+                      }));
+                      throw error;
+                    } finally {
+                      setTesting(null);
+                    }
+                  }}
+                >
+                  {testing === account.environment
+                    ? "Requesting token…"
+                    : "Test connection"}
+                </ActionButton>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Not in use yet. Live sending is not enabled in this release.
+                </p>
+              )}
+              {result && (
+                <p
+                  role={result.ok ? "status" : "alert"}
+                  className={`text-sm ${result.ok ? "text-green-800" : "text-red-700"}`}
+                >
+                  {result.ok ? "Token received. " : "Token request failed. "}
+                  {result.message}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
       <p className="text-xs text-muted-foreground">
-        This tests authentication only. Tokens stay on the backend. No patient
-        data or claims are sent.
+        A test requests an access token only. No patient data or claims are
+        sent. The token stays on the backend.
       </p>
       <details className="text-sm">
         <summary className="cursor-pointer text-muted-foreground">
-          Connection setup help
+          Setup help
         </summary>
         <p className="mt-2">
-          If you already configured one development account in
-          MEDILINK_SANDBOX_CREDENTIALS_JSON, it can be tested here as-is. No
-          practice selection is required.
-        </p>
-        <p className="mt-2">
-          Alternatively, set MEDILINK_SANDBOX_USERNAME and
-          MEDILINK_SANDBOX_PASSWORD on the backend. These take priority for this
-          platform test. Enable MEDILINK_SANDBOX_AUTH_ENABLED=true and redeploy
-          after changing environment variables.
+          In the backend environment set MEDILINK_SANDBOX_CLIENT_ID,
+          MEDILINK_SANDBOX_USERNAME and MEDILINK_SANDBOX_PASSWORD (and the
+          MEDILINK_LIVE_ equivalents when live is enabled), plus
+          MEDILINK_SANDBOX_AUTH_ENABLED=true and MEDILINK_CLAIMS_ENABLED=true.
+          Restart the backend after changing its environment.
         </p>
       </details>
     </section>
@@ -422,6 +299,7 @@ function configOnly(settings: Settings): MedilinkConfig {
     environment: settings.environment,
     wireVersion: settings.wireVersion,
     membershipLookupEnabled: settings.membershipLookupEnabled,
+    claimsEnabled: settings.claimsEnabled,
     supplierName: settings.supplierName,
     supplierBhf: settings.supplierBhf,
     supplierHpcsa: settings.supplierHpcsa,
@@ -459,7 +337,7 @@ function SettingsForm({
   const connectionBlocker =
     settings.serverIssue ||
     (!settings.credentialsPresent
-      ? "Add this practice’s development credentials to the backend environment, then restart the backend."
+      ? "The Medilink vendor account is not set on the backend yet. See the vendor account card above."
       : "") ||
     (!settings.authenticationEnabled
       ? "Set MEDILINK_SANDBOX_AUTH_ENABLED=true on the backend, then restart it."
@@ -486,11 +364,11 @@ function SettingsForm({
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-lg border p-4 text-sm">
-          <p className="font-medium">Server credentials</p>
+          <p className="font-medium">Vendor account</p>
           <p className="mt-1 text-muted-foreground">
             {settings.credentialsPresent
-              ? "Configured for this practice"
-              : "Awaiting platform administrator setup"}
+              ? "Configured on the server (shared by all practices)"
+              : "Awaiting server setup"}
           </p>
           <p className="mt-2 text-xs text-muted-foreground">
             Passwords and tokens are managed securely on the backend.
@@ -567,24 +445,63 @@ function SettingsForm({
           Uses the saved server connection settings. You do not need to save the
           form below first.
         </p>
-        <details className="text-sm">
-          <summary className="cursor-pointer text-muted-foreground">
-            Backend setup help
-          </summary>
-          <p className="mt-2">
-            In the backend environment, add Medilink’s issued development
-            credentials under this practice ID:
-          </p>
-          <code className="mt-2 block break-all select-all">{tenantId}</code>
-          <p className="mt-2">
-            Set MEDILINK_SANDBOX_AUTH_ENABLED=true. Keep the development base
-            URL and token path supplied by Medilink. Restart the backend after
-            changing its environment. Passwords stay on the backend.
-          </p>
-        </details>
+      </section>
+      <section className="rounded-xl border p-5 space-y-4">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h3 className="font-semibold">Claims for this practice</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Switch electronic claims and benefit checks on for this practice
+              once everything below is green. The vendor account is shared, so
+              there is nothing to enter per practice except its own details.
+            </p>
+          </div>
+          <label className="flex shrink-0 items-center gap-2 text-sm font-medium">
+            <Switch
+              checked={form.claimsEnabled}
+              onCheckedChange={(checked) =>
+                setForm({ ...form, claimsEnabled: checked })
+              }
+              aria-label="Enable claims for this practice"
+            />
+            {form.claimsEnabled ? "On" : "Off"}
+          </label>
+        </div>
+        <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
+          {settings.readiness.map((item) => (
+            <li key={item.key} className="flex items-center gap-2">
+              {item.ok ? (
+                <CheckCircle2 size={15} className="shrink-0 text-green-700" />
+              ) : (
+                <AlertCircle size={15} className="shrink-0 text-amber-700" />
+              )}
+              <span className={item.ok ? "" : "text-amber-900"}>
+                {item.label}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <span className="rounded-full bg-surface px-3 py-1 font-medium text-navy">
+            Environment: Sandbox
+          </span>
+          <button
+            type="button"
+            disabled
+            title={settings.live.reason}
+            className="rounded-full border px-3 py-1 opacity-60"
+          >
+            Go live (locked)
+          </button>
+          <span>{settings.live.reason}</span>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          The checklist reflects the saved settings. Save the form below after
+          changing anything.
+        </p>
       </section>
       <section className="rounded-xl border p-5 text-sm space-y-2">
-        <h3 className="font-semibold">2. Test a membership (when ready)</h3>
+        <h3 className="font-semibold">Test a membership (when ready)</h3>
         <p className="text-muted-foreground">
           After the connection works, Medilink must provide an authorised test
           BHF, one scheme Option code and a matching test membership. You can
@@ -598,7 +515,7 @@ function SettingsForm({
       </section>
       <details className="rounded-xl border p-5">
         <summary className="cursor-pointer font-semibold">
-          Membership &amp; claims settings (set up later)
+          Practice settings (supplier, doctors and routing codes)
         </summary>
         <p className="my-4 text-sm text-muted-foreground">
           Practice details are filled from registration where available. Use

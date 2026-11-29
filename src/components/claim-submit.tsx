@@ -7,7 +7,12 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { claimsService, type Claim, type SwitchInfo } from "@/services/claims";
+import {
+  claimsService,
+  switchUnavailableText,
+  type Claim,
+  type SwitchInfo,
+} from "@/services/claims";
 import {
   canSubmit,
   submitIssues,
@@ -100,6 +105,19 @@ export function ClaimSubmitPanel({ claim, info, canSend, onChanged }: Props) {
     }
   };
 
+  const checkBenefits = async () => {
+    try {
+      const saved = await claimsService.benefitCheck(claim, provider || undefined);
+      await onChanged(saved);
+      const outcome = saved.benefitCheck?.outcome;
+      if (outcome === "answered") toast.success("Benefits checked with Medilink");
+      else if (outcome === "failed") toast.error(saved.benefitCheck?.message || "Medilink could not check benefits");
+      else toast.warning("Medilink answered, but the answer could not be read");
+    } catch (e: any) {
+      toast.error(getApiErrorMessage(e));
+    }
+  };
+
   const send = async () => {
     setIssues([]);
     setError("");
@@ -178,10 +196,46 @@ export function ClaimSubmitPanel({ claim, info, canSend, onChanged }: Props) {
           Send to Medilink
         </ActionButton>
       )}
+      {canSubmit(claim) && canSend && info?.available && (
+        <ActionButton className="gp-button" onClick={checkBenefits}>
+          Check benefits
+        </ActionButton>
+      )}
+      {claim.benefitCheck && (
+        <div className="claims-switch-note" role="status">
+          <strong>Benefit check</strong>{" "}
+          ({new Date(claim.benefitCheck.checkedAt).toLocaleString("en-ZA")})
+          {claim.benefitCheck.outcome === "answered" ? (
+            <>
+              <p>
+                {claim.benefitCheck.dueByScheme
+                  ? `Estimated due by scheme: ${formatZAR(Number(claim.benefitCheck.dueByScheme))}. `
+                  : ""}
+                {claim.benefitCheck.eligibility &&
+                Number(claim.benefitCheck.eligibility) > 0
+                  ? `Eligibility: ${formatZAR(Number(claim.benefitCheck.eligibility))}. `
+                  : ""}
+                This is an estimate, not a guarantee of payment.
+              </p>
+              {claim.benefitCheck.messages?.length ? (
+                <ul className="claims-switch-messages">
+                  {claim.benefitCheck.messages.map((m, i) => (
+                    <li key={i}>
+                      <strong>{m.type}:</strong> {m.message}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </>
+          ) : (
+            <p>{claim.benefitCheck.message}</p>
+          )}
+        </div>
+      )}
       {canSubmit(claim) && canSend && info && !info.available && (
         <p className="claims-switch-note">
-          Electronic submission is not available for this practice yet. Contact
-          platform support.
+          {switchUnavailableText[info.reason ?? "unavailable"] ??
+            switchUnavailableText.unavailable}
         </p>
       )}
       {canSubmit(claim) && !canSend && (

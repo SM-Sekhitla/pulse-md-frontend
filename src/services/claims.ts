@@ -32,6 +32,7 @@ export type Claim = {
   }>;
   updatedAt: string;
   switchStatus?: SwitchStatus;
+  benefitCheck?: BenefitCheck;
   switchEnvironment?: string;
   switchReference?: string;
   treatingProviderId?: string;
@@ -64,6 +65,27 @@ export type SwitchInfo = {
   available: boolean;
   environment: "sandbox" | "live";
   providers: Array<{ id: string; name: string }>;
+  reason?: "not_enabled" | "setup_incomplete" | "unavailable" | null;
+};
+
+export const switchUnavailableText: Record<string, string> = {
+  not_enabled:
+    "Electronic submission has not been switched on for this practice yet. Contact platform support.",
+  setup_incomplete:
+    "This practice's Medilink setup is incomplete. Contact platform support.",
+  unavailable:
+    "Electronic submission is temporarily unavailable. Contact platform support.",
+};
+
+export type BenefitCheck = {
+  checkedAt: string;
+  checkedBy: string;
+  outcome: "answered" | "unresolved" | "failed";
+  result?: string;
+  dueByScheme?: string;
+  eligibility?: string;
+  messages?: Array<{ type: string; message: string }>;
+  message?: string;
 };
 export type SubmissionAttempt = {
   id: string;
@@ -117,6 +139,13 @@ export const claimsService = {
         revision: claim.revision,
         ...(treatingProviderId ? { treatingProviderId } : {}),
       })
+    ).data,
+  benefitCheck: async (claim: Claim, treatingProviderId?: string) =>
+    (
+      await API.post<Claim>(
+        `/claims/${claim.id}/benefit-check`,
+        treatingProviderId ? { treatingProviderId } : {},
+      )
     ).data,
   reverse: async (claim: Claim, reason: string) =>
     (

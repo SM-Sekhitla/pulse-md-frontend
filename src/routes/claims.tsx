@@ -31,7 +31,11 @@ import { SearchableSelect } from "@/components/searchable-select";
 import { useData } from "@/context/AppDataProvider";
 import { useAuth } from "@/context/AuthContext";
 import { useModuleAccess } from "@/hooks/use-module-access";
-import { claimsService, type Claim } from "@/services/claims";
+import {
+  claimsService,
+  switchUnavailableText,
+  type Claim,
+} from "@/services/claims";
 import { formatZAR } from "@/lib/pricing";
 import { getApiErrorMessage } from "@/utils/api";
 import { toast } from "sonner";
@@ -148,8 +152,10 @@ function Claims() {
                   <>
                     <strong>Claim submission is not enabled yet</strong>
                     <p>
-                      Prepare and check claim drafts here. Contact platform
-                      support to enable electronic submission.
+                      Prepare and check claim drafts here.{" "}
+                      {switchUnavailableText[
+                        switchInfo.data?.reason ?? "not_enabled"
+                      ] ?? switchUnavailableText.not_enabled}
                     </p>
                   </>
                 )}
