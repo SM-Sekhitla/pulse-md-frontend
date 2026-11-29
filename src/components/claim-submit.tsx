@@ -52,6 +52,7 @@ export function ClaimSubmitPanel({ claim, info, canSend, onChanged }: Props) {
   const [open, setOpen] = useState(false);
   const [provider, setProvider] = useState("");
   const [issues, setIssues] = useState<SubmitIssue[]>([]);
+  const [benefitIssues, setBenefitIssues] = useState<SubmitIssue[]>([]);
   const [error, setError] = useState("");
   const [reverseOpen, setReverseOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -106,6 +107,7 @@ export function ClaimSubmitPanel({ claim, info, canSend, onChanged }: Props) {
   };
 
   const checkBenefits = async () => {
+    setBenefitIssues([]);
     try {
       const saved = await claimsService.benefitCheck(claim, provider || undefined);
       await onChanged(saved);
@@ -114,7 +116,15 @@ export function ClaimSubmitPanel({ claim, info, canSend, onChanged }: Props) {
       else if (outcome === "failed") toast.error(saved.benefitCheck?.message || "Medilink could not check benefits");
       else toast.warning("Medilink answered, but the answer could not be read");
     } catch (e: any) {
-      toast.error(getApiErrorMessage(e));
+      // Show exactly what must be fixed instead of a bare "fix the items listed".
+      const found = submitIssues(e);
+      setBenefitIssues(found);
+      toast.error(getApiErrorMessage(e), {
+        description: found.length
+          ? found.map((item) => item.message).join(" ")
+          : undefined,
+        duration: 12000,
+      });
     }
   };
 
@@ -200,6 +210,16 @@ export function ClaimSubmitPanel({ claim, info, canSend, onChanged }: Props) {
         <ActionButton className="gp-button" onClick={checkBenefits}>
           Check benefits
         </ActionButton>
+      )}
+      {benefitIssues.length > 0 && (
+        <div className="claims-switch-error" role="alert">
+          <p>Benefits cannot be checked yet. Fix these first:</p>
+          <ul>
+            {benefitIssues.map((item) => (
+              <li key={item.code}>{item.message}</li>
+            ))}
+          </ul>
+        </div>
       )}
       {claim.benefitCheck && (
         <div className="claims-switch-note" role="status">

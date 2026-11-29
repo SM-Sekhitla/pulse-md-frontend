@@ -353,6 +353,7 @@ function SettingsForm({
       <div className="rounded-xl bg-navy p-5 text-white">
         <div className="flex items-center gap-2 text-lg font-semibold">
           <Link2 size={20} /> Medilink
+          {practice?.name ? `: ${practice.name}` : ""}
         </div>
         <p className="mt-2 text-sm text-white/80">
           Start with one connection test. No BHF, scheme routing codes or doctor
@@ -449,7 +450,9 @@ function SettingsForm({
       <section className="rounded-xl border p-5 space-y-4">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="font-semibold">Claims for this practice</h3>
+            <h3 className="font-semibold">
+              Claims for {practice?.name ?? "this practice"}
+            </h3>
             <p className="mt-1 text-sm text-muted-foreground">
               Switch electronic claims and benefit checks on for this practice
               once everything below is green. The vendor account is shared, so
