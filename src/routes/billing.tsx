@@ -313,7 +313,7 @@ function NewInvoiceModal({
       .includes(icdQuery.toLowerCase()),
   ).slice(0, 8);
   const subtotal = tariffs.reduce((sum, item) => sum + item.amount, 0);
-  const vat = vatEnabled ? subtotal * 0.15 : 0;
+  const vat = vatEnabled && billingType !== "medical_aid" ? subtotal * 0.15 : 0;
   const total = Math.round((subtotal + vat) * 100) / 100;
   const estimatedSchemePays =
     billingType === "medical_aid"
@@ -598,7 +598,8 @@ function NewInvoiceModal({
           <TariffEditor
             tariffs={tariffs}
             onChange={setTariffs}
-            vatEnabled={vatEnabled}
+            vatEnabled={false}
+            vatAllowed={false}
             onVatChange={setVatEnabled}
           />
         ) : (
@@ -671,7 +672,9 @@ function TariffEditor({
   onChange,
   vatEnabled,
   onVatChange,
+  vatAllowed = true,
 }: {
+  vatAllowed?: boolean;
   tariffs: Array<{
     code: string;
     description: string;
@@ -818,15 +821,21 @@ function TariffEditor({
         Add another code
       </ActionButton>
       <div className="mt-4 flex flex-col items-end gap-1 text-[13px]">
-        <label className="mb-1 flex items-center gap-2 text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={vatEnabled}
-            onChange={(event) => onVatChange(event.target.checked)}
-            className="accent-blue"
-          />
-          VAT registered
-        </label>
+        {vatAllowed ? (
+          <label className="mb-1 flex items-center gap-2 text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={vatEnabled}
+              onChange={(event) => onVatChange(event.target.checked)}
+              className="accent-blue"
+            />
+            VAT registered
+          </label>
+        ) : (
+          <div className="mb-1 text-[12px] text-muted-foreground">
+            Medical aid claims are sent without VAT.
+          </div>
+        )}
         <div>
           Subtotal:{" "}
           <span className="font-semibold text-navy">{formatZAR(subtotal)}</span>
@@ -840,6 +849,99 @@ function TariffEditor({
         </div>
       </div>
     </div>
+  );
+}
+
+function EditChargesModal({
+  invoice,
+  onClose,
+  onUpdate,
+}: {
+  invoice: Invoice;
+  onClose: () => void;
+  onUpdate: (patch: Partial<Invoice>) => Promise<void>;
+}) {
+  const medicalAid = invoice.billingType === "medical_aid";
+  const [tariffs, setTariffs] = useState(
+    (invoice.tariffCodes ?? []).map((row) => ({
+      code: row.code,
+      description: row.description,
+      rate: row.rate,
+      quantity: row.quantity ?? 1,
+      amount: row.amount,
+    })),
+  );
+  const [vatEnabled, setVatEnabled] = useState(false);
+  const [privateAmount, setPrivateAmount] = useState(String(invoice.amount));
+  const subtotal = tariffs.reduce((sum, item) => sum + item.amount, 0);
+  const total = medicalAid
+    ? Math.round(subtotal * 100) / 100
+    : Math.round(
+        (Number(privateAmount) || 0) * 100,
+      ) / 100;
+
+  const save = async () => {
+    if (medicalAid && tariffs.length === 0)
+      return toast.error("Add at least one tariff code");
+    if (!(total > 0)) return toast.error("Enter an amount above zero");
+    const share = invoice.amount > 0 ? total / invoice.amount : 1;
+    const patch: Partial<Invoice> = { amount: total };
+    if (medicalAid) {
+      Object.assign(patch, {
+        tariffCodes: tariffs,
+        schemeBilledAmount: total,
+        patientCopayment: Math.round((invoice.patientCopayment ?? 0) * share * 100) / 100,
+      });
+    }
+    try {
+      await onUpdate(patch);
+      onClose();
+    } catch (error) {
+      toast.error(getApiErrorMessage(error));
+    }
+  };
+
+  return (
+    <Modal title={`Edit charges ${invoice.number}`} onClose={onClose}>
+      <div className="space-y-5">
+        <p className="text-[12.5px] text-muted-foreground">
+          Available until a payment is recorded or the claim is submitted. If a
+          claim draft exists, use Reload from invoice afterwards.
+        </p>
+        {medicalAid ? (
+          <TariffEditor
+            tariffs={tariffs}
+            onChange={setTariffs}
+            vatEnabled={vatEnabled}
+            vatAllowed={false}
+            onVatChange={setVatEnabled}
+          />
+        ) : (
+          <Field label="Amount (R)">
+            <input
+              type="number"
+              min={0}
+              value={privateAmount}
+              onChange={(event) => setPrivateAmount(event.target.value)}
+              className={inputClass}
+            />
+          </Field>
+        )}
+        <div className="flex items-center justify-between border-t border-border pt-4">
+          <div className="text-[13px] text-muted-foreground">
+            New total:{" "}
+            <span className="font-semibold text-navy">{formatZAR(total)}</span>
+          </div>
+          <ActionButton
+            type="button"
+            onClick={save}
+            className="rounded-md bg-blue px-4 py-2 text-[13px] font-medium text-white hover:opacity-90"
+          >
+            Save changes
+          </ActionButton>
+        </div>
+      </div>
+    </Modal>
   );
 }
 
@@ -857,7 +959,13 @@ function InvoiceDetailModal({
   onUpdate: (patch: Partial<Invoice>) => Promise<void>;
 }) {
   const tenant = useCurrentTenant();
+  const [editing, setEditing] = useState(false);
   const claimStatus = invoice.claimStatus ?? "not_submitted";
+  const canEdit =
+    ["Draft", "Sent", "Overdue"].includes(invoice.status) &&
+    (invoice.payments?.length ?? 0) === 0 &&
+    (invoice.schemePaidAmount ?? 0) === 0 &&
+    claimStatus === "not_submitted";
   const schemeBilled = invoice.schemeBilledAmount ?? invoice.amount;
 
   const markSubmitted = () =>
@@ -1065,7 +1173,15 @@ function InvoiceDetailModal({
         </div>
 
         <InvoicePayments invoice={invoice} onSaved={onPaymentSaved} />
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
+          {canEdit && (
+            <ActionButton
+              onClick={() => setEditing(true)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-4 py-2 text-[13px] font-medium text-navy hover:bg-surface"
+            >
+              Edit charges
+            </ActionButton>
+          )}
           <ActionButton
             onClick={() => window.print()}
             className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-4 py-2 text-[13px] font-medium text-navy hover:bg-surface"
@@ -1073,6 +1189,13 @@ function InvoiceDetailModal({
             <Printer className="h-4 w-4" /> Print / PDF
           </ActionButton>
         </div>
+        {editing && (
+          <EditChargesModal
+            invoice={invoice}
+            onClose={() => setEditing(false)}
+            onUpdate={onUpdate}
+          />
+        )}
       </div>
     </Modal>
   );
