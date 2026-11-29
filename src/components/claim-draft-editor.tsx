@@ -51,7 +51,10 @@ export function ClaimDraftEditor({
             memberNumber: member,
             dependantCode: dependant,
             dateOfService: service,
-            diagnoses,
+            diagnoses: diagnoses.map(({ code, description }) => ({
+              code,
+              description,
+            })),
             lineDiagnoses: mapping,
           });
           await onSaved(saved);
