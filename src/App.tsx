@@ -1,5 +1,4 @@
-import { Navigate, Outlet, Routes, Route } from "react-router-dom";
-import { Route as Claims } from "./routes/claims";
+import { Navigate, Outlet, Routes, Route, useSearchParams } from "react-router-dom";
 import { Route as Consultation } from "./routes/consultation";
 import { getLoginRoute } from "@/lib/auth-routing";
 import { Toaster } from "@/components/ui/sonner";
@@ -70,6 +69,14 @@ const C = (r: { component?: React.ComponentType<any> }) => {
   const Cmp = r.component!;
   return <Cmp />;
 };
+
+// Claims live in a tab on Billing; keep old links and bookmarks working.
+function ClaimsRedirect() {
+  const [params] = useSearchParams();
+  const next = new URLSearchParams(params);
+  next.set("view", "claims");
+  return <Navigate to={`/billing?${next}`} replace />;
+}
 
 function NotFound() {
   return (
@@ -145,7 +152,7 @@ export default function App() {
             <Route path="/sick-notes/:id" element={<C {...SickNoteDetail} />} />
 
             <Route path="/billing" element={<C {...Billing} />} />
-            <Route path="/claims" element={<C {...Claims} />} />
+            <Route path="/claims" element={<ClaimsRedirect />} />
             <Route path="/appointments/:id/consultation" element={<C {...Consultation} />} />
             <Route path="/inventory" element={<C {...Inventory} />} />
             <Route path="/equipment" element={<C {...Equipment} />} />

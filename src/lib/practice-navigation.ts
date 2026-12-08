@@ -109,12 +109,6 @@ const OWNER_NAV: NavGroup[] = [
         module: "billing",
       },
       {
-        to: "/claims",
-        label: "Claims",
-        icon: Receipt,
-        module: "billing",
-      },
-      {
         to: "/reports",
         label: "Financial reports",
         icon: BarChart3,
@@ -218,11 +212,7 @@ export function practiceNavigation(
           item.to !== "/equipment" &&
           (!item.module || enabled.has(item.module)) &&
           (role !== "doctor" ||
-            !["/staff", "/reports", "/billing"].includes(item.to)) &&
-          (item.to !== "/claims" ||
-            role === "owner" ||
-            role === "manager" ||
-            role === "doctor"),
+            !["/staff", "/reports", "/billing"].includes(item.to)),
       ),
     }))
     .filter((group) => group.items.length);

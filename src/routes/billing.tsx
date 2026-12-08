@@ -19,6 +19,9 @@ import { getMedicalAidSchemes } from "@/lib/medical-aid-api";
 import { useCurrentTenant } from "@/hooks/use-current-tenant";
 import { useSearchParams } from "react-router-dom";
 import { getApiErrorMessage } from "@/utils/api";
+import { useAuth } from "@/context/AuthContext";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ClaimsPanel } from "./claims";
 
 export const Route = createFileRoute("/billing")({
   component: Billing,
@@ -33,6 +36,12 @@ const claimLabels: Record<string, string> = {
   appealed: "Appealed",
 };
 
+// Claim preparation and submission are limited to these roles by the API.
+function useCanClaim() {
+  const { user } = useAuth();
+  return ["owner", "manager"].includes(user?.role || "");
+}
+
 function Billing() {
   const { invoice, patient } = useData();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -42,12 +51,21 @@ function Billing() {
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const initialPatientId = searchParams.get("patientId") ?? undefined;
 
+  const canClaim = useCanClaim();
+  const view =
+    canClaim && searchParams.get("view") === "claims" ? "claims" : "invoices";
+
   useEffect(() => {
+    // On the claims tab, invoiceId means "prepare a claim for this invoice".
+    if (view === "claims") {
+      setSelectedInvoice(null);
+      return;
+    }
     const invoiceId = searchParams.get("invoiceId");
     if (!invoiceId) return;
     const match = invoice.invoices.find((item) => item.id === invoiceId);
     if (match) setSelectedInvoice(match);
-  }, [searchParams, invoice.invoices]);
+  }, [view, searchParams, invoice.invoices]);
 
   useEffect(() => {
     setShowNew(searchParams.get("new") === "1");
@@ -101,112 +119,139 @@ function Billing() {
 
   return (
     <AppShell title="Billing & invoices">
-      <div className="grid gap-4 md:grid-cols-3">
-        <Stat label="Total invoiced" value={formatZAR(total)} />
-        <Stat label="Paid" value={formatZAR(paid)} tone="success" />
-        <Stat
-          label="Medical aid outstanding"
-          value={formatZAR(medicalAidOutstanding)}
-          tone="warning"
-        />
-      </div>
-
-      <div className="mt-6 pulse-card">
-        <div className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-3">
-          <div className="relative flex-1 min-w-[240px]">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={q}
-              onChange={(event) => setQ(event.target.value)}
-              placeholder="Search invoice or patient..."
-              className="h-9 w-full rounded-md border border-border bg-white pl-9 pr-3 text-[13px] outline-none focus:border-blue"
+      <Tabs
+        value={view}
+        onValueChange={(next) =>
+          setSearchParams(next === "claims" ? { view: "claims" } : {})
+        }
+      >
+        {canClaim && (
+          <TabsList className="mb-4">
+            <TabsTrigger value="invoices">Invoices</TabsTrigger>
+            <TabsTrigger value="claims">Medical aid claims</TabsTrigger>
+          </TabsList>
+        )}
+        <TabsContent value="invoices" className="mt-0">
+          <div className="grid gap-4 md:grid-cols-3">
+            <Stat label="Total invoiced" value={formatZAR(total)} />
+            <Stat label="Paid" value={formatZAR(paid)} tone="success" />
+            <Stat
+              label="Medical aid outstanding"
+              value={formatZAR(medicalAidOutstanding)}
+              tone="warning"
             />
           </div>
-          <select
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
-            className="h-9 rounded-md border border-border bg-white px-3 text-[13px]"
-          >
-            <option value="">All statuses</option>
-            {["Draft", "Sent", "Partially paid", "Paid", "Overdue", "Void"].map(
-              (item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ),
-            )}
-          </select>
-          <ActionButton
-            onClick={openNewInvoice}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-blue px-3.5 py-1.5 text-[13px] font-medium text-white hover:opacity-90"
-          >
-            <Plus className="h-4 w-4" /> New invoice
-          </ActionButton>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-[13px]">
-            <thead className="bg-surface text-left">
-              <tr>
+
+          <div className="mt-6 pulse-card">
+            <div className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-3">
+              <div className="relative flex-1 min-w-[240px]">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  value={q}
+                  onChange={(event) => setQ(event.target.value)}
+                  placeholder="Search invoice or patient..."
+                  className="h-9 w-full rounded-md border border-border bg-white pl-9 pr-3 text-[13px] outline-none focus:border-blue"
+                />
+              </div>
+              <select
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+                className="h-9 rounded-md border border-border bg-white px-3 text-[13px]"
+              >
+                <option value="">All statuses</option>
                 {[
-                  "Invoice",
-                  "Patient",
-                  "Date",
-                  "Amount",
-                  "Type",
-                  "Claim",
-                  "Status",
-                ].map((heading) => (
-                  <th
-                    key={heading}
-                    className="px-5 py-2.5 label-caps font-semibold"
-                  >
-                    {heading}
-                  </th>
+                  "Draft",
+                  "Sent",
+                  "Partially paid",
+                  "Paid",
+                  "Overdue",
+                  "Void",
+                ].map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((item) => (
-                <tr
-                  key={item.id}
-                  onClick={() => setSelectedInvoice(item)}
-                  className={`cursor-pointer border-b border-border last:border-0 hover:bg-blue-tint ${item.status === "Overdue" ? "bg-[#FFFBEB]" : ""}`}
-                >
-                  <td className="px-5 py-3 font-mono text-navy">
-                    {item.number}
-                  </td>
-                  <td className="px-5 py-3 text-navy">{item.patientName}</td>
-                  <td className="px-5 py-3 text-muted-foreground">
-                    {format(parseISO(item.date), "d MMM yyyy")}
-                  </td>
-                  <td className="px-5 py-3 font-semibold text-navy">
-                    {formatZAR(item.amount)}
-                  </td>
-                  <td className="px-5 py-3">
-                    <Badge
-                      variant={item.type === "Private" ? "neutral" : "indigo"}
+              </select>
+              <ActionButton
+                onClick={openNewInvoice}
+                className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-blue px-3.5 py-1.5 text-[13px] font-medium text-white hover:opacity-90"
+              >
+                <Plus className="h-4 w-4" /> New invoice
+              </ActionButton>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-[13px]">
+                <thead className="bg-surface text-left">
+                  <tr>
+                    {[
+                      "Invoice",
+                      "Patient",
+                      "Date",
+                      "Amount",
+                      "Type",
+                      "Claim",
+                      "Status",
+                    ].map((heading) => (
+                      <th
+                        key={heading}
+                        className="px-5 py-2.5 label-caps font-semibold"
+                      >
+                        {heading}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((item) => (
+                    <tr
+                      key={item.id}
+                      onClick={() => setSelectedInvoice(item)}
+                      className={`cursor-pointer border-b border-border last:border-0 hover:bg-blue-tint ${item.status === "Overdue" ? "bg-[#FFFBEB]" : ""}`}
                     >
-                      {item.type}
-                    </Badge>
-                  </td>
-                  <td className="px-5 py-3">
-                    {item.billingType === "medical_aid" ? (
-                      <ClaimBadge
-                        status={item.claimStatus ?? "not_submitted"}
-                      />
-                    ) : (
-                      <span className="text-muted-foreground">-</span>
-                    )}
-                  </td>
-                  <td className="px-5 py-3">
-                    <InvoiceStatusBadge status={item.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                      <td className="px-5 py-3 font-mono text-navy">
+                        {item.number}
+                      </td>
+                      <td className="px-5 py-3 text-navy">
+                        {item.patientName}
+                      </td>
+                      <td className="px-5 py-3 text-muted-foreground">
+                        {format(parseISO(item.date), "d MMM yyyy")}
+                      </td>
+                      <td className="px-5 py-3 font-semibold text-navy">
+                        {formatZAR(item.amount)}
+                      </td>
+                      <td className="px-5 py-3">
+                        <Badge
+                          variant={
+                            item.type === "Private" ? "neutral" : "indigo"
+                          }
+                        >
+                          {item.type}
+                        </Badge>
+                      </td>
+                      <td className="px-5 py-3">
+                        {item.billingType === "medical_aid" ? (
+                          <ClaimBadge
+                            status={item.claimStatus ?? "not_submitted"}
+                          />
+                        ) : (
+                          <span className="text-muted-foreground">-</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3">
+                        <InvoiceStatusBadge status={item.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </TabsContent>
+        <TabsContent value="claims" className="mt-0">
+          <ClaimsPanel />
+        </TabsContent>
+      </Tabs>
 
       {showNew && (
         <NewInvoiceModal
@@ -876,9 +921,7 @@ function EditChargesModal({
   const subtotal = tariffs.reduce((sum, item) => sum + item.amount, 0);
   const total = medicalAid
     ? Math.round(subtotal * 100) / 100
-    : Math.round(
-        (Number(privateAmount) || 0) * 100,
-      ) / 100;
+    : Math.round((Number(privateAmount) || 0) * 100) / 100;
 
   const save = async () => {
     if (medicalAid && tariffs.length === 0)
@@ -890,7 +933,8 @@ function EditChargesModal({
       Object.assign(patch, {
         tariffCodes: tariffs,
         schemeBilledAmount: total,
-        patientCopayment: Math.round((invoice.patientCopayment ?? 0) * share * 100) / 100,
+        patientCopayment:
+          Math.round((invoice.patientCopayment ?? 0) * share * 100) / 100,
       });
     }
     try {
@@ -959,6 +1003,7 @@ function InvoiceDetailModal({
   onUpdate: (patch: Partial<Invoice>) => Promise<void>;
 }) {
   const tenant = useCurrentTenant();
+  const canClaim = useCanClaim();
   const [editing, setEditing] = useState(false);
   const claimStatus = invoice.claimStatus ?? "not_submitted";
   const canEdit =
@@ -993,9 +1038,9 @@ function InvoiceDetailModal({
               </span>
               <ClaimBadge status={claimStatus} />
             </div>
-            {claimStatus === "not_submitted" && (
+            {canClaim && claimStatus === "not_submitted" && (
               <Link
-                to={`/claims?invoiceId=${invoice.id}`}
+                to={`/billing?view=claims&invoiceId=${invoice.id}`}
                 className="rounded-md bg-navy px-3 py-1.5 text-[12.5px] font-medium text-white"
               >
                 Prepare claim
