@@ -1,3 +1,10 @@
+## [1.4.2](https://github.com/SM-Sekhitla/pulse-md-frontend/compare/v1.4.1...v1.4.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* The "Select a medical aid scheme available to this practice" error and the per-practice scheme switch are both fixed in code ([4984da5](https://github.com/SM-Sekhitla/pulse-md-frontend/commit/4984da51cad15ffa9be10bf811a5a4bacb1e4dda))
+
 ## [1.4.1](https://github.com/SM-Sekhitla/pulse-md-frontend/compare/v1.4.0...v1.4.1) (2026-12-09)
 
 
