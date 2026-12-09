@@ -172,9 +172,14 @@ function LookupSession({
                 });
                 if (!alive.current) return;
                 setResult(response);
-              } catch {
+              } catch (failure: any) {
+                // A 422 text detail is written for the user, e.g. scheme not set up.
+                const detail = failure?.response?.data?.detail;
                 setError(
-                  "Could not check this membership. Confirm the scheme, plan and member number, or continue manually.",
+                  failure?.response?.status === 422 &&
+                    typeof detail === "string"
+                    ? detail
+                    : "Could not check this membership. Confirm the scheme, plan and member number, or continue manually.",
                 );
               } finally {
                 if (alive.current && patientId)
@@ -337,9 +342,11 @@ function LookupSession({
                   ? "Match found"
                   : item.outcome === "no_match"
                     ? "No match"
-                    : item.outcome === "pending"
-                      ? "Pending"
-                      : "Unable to check"}
+                    : item.outcome === "not_available"
+                      ? "Not available for this scheme"
+                      : item.outcome === "pending"
+                        ? "Pending"
+                        : "Unable to check"}
                 {item.reviewed ? " · Reviewed for form" : ""}
               </li>
             ))}

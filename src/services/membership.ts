@@ -23,7 +23,7 @@ export type MembershipValues = Partial<
 > & { isMainMember?: boolean };
 export type MembershipResult = {
   lookupId: string;
-  outcome: "match_found" | "no_match";
+  outcome: "match_found" | "no_match" | "not_available";
   checkedAt: string;
   expiresAt: string;
   message: string;
