@@ -1,3 +1,10 @@
+# [1.4.0](https://github.com/SM-Sekhitla/pulse-md-frontend/compare/v1.3.1...v1.4.0) (2026-12-09)
+
+
+### Features
+
+*  Scheme List is now in the code as a database-backed catalogue with an admin page to manage it. ([4acfe2b](https://github.com/SM-Sekhitla/pulse-md-frontend/commit/4acfe2b3189582293f7f5d7e926cdfb871602508))
+
 ## [1.3.1](https://github.com/SM-Sekhitla/pulse-md-frontend/compare/v1.3.0...v1.3.1) (2026-08-09)
 
 
