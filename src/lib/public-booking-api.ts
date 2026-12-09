@@ -1,8 +1,5 @@
 import API, { getApiErrorMessage } from "@/utils/api";
-import {
-  DEFAULT_MEDICAL_AID_SCHEMES,
-  type MedicalAidScheme,
-} from "@/lib/medical-aid";
+import type { MedicalAidScheme } from "@/lib/medical-aid";
 import { tenantOutSchema } from "@/schema/tenant";
 import { appointmentSchema } from "@/schema/appointment";
 import type { Appointment, AppointmentType } from "@/types/appointment";
@@ -99,11 +96,12 @@ export async function getPublicAvailability(
 }
 
 export async function getPublicMedicalAidSchemes(
-  _slug: string,
+  slug: string,
 ): Promise<MedicalAidScheme[]> {
-  return DEFAULT_MEDICAL_AID_SCHEMES.filter(
-    (scheme) => scheme.isActive && scheme.acceptedByPractice,
+  const response = await API.get(
+    `/public/booking/${encodeURIComponent(slug)}/medical-aid-schemes`,
   );
+  return response.data;
 }
 
 export async function createPublicBooking(

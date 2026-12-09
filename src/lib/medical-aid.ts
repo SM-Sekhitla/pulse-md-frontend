@@ -5,12 +5,18 @@ export interface MedicalAidScheme {
   id: string;
   tenantId: string | null;
   name: string;
-  type: MedicalAidSchemeType;
+  type?: MedicalAidSchemeType | null;
   administrator: string;
   isActive: boolean;
   acceptedByPractice: boolean;
   plans: string[];
-  createdAt: string;
+  /** Medilink Option code from the Scheme List. Absent for practice-created schemes and public lists. */
+  medilinkCode?: string | null;
+  /** False when Medilink cannot answer membership checks for this scheme. */
+  patientQuery?: boolean | null;
+  claimRoute?: string;
+  comment?: string;
+  createdAt?: string;
 }
 
 export interface Icd10Code {
@@ -24,132 +30,6 @@ export interface TariffCode {
   description: string;
   rate: number;
 }
-
-const now = "2026-06-10T00:00:00.000Z";
-
-const schemeId = (name: string) =>
-  `mas_${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}`;
-
-export const DEFAULT_PLAN_OPTIONS: Record<string, string[]> = {
-  [schemeId("Discovery Health Medical Scheme")]: [
-    "KeyCare Start",
-    "KeyCare Plus",
-    "KeyCare Core",
-    "Essential Smart",
-    "Classic Smart",
-    "Classic Saver",
-    "Executive Plan",
-  ],
-  [schemeId("Momentum Health")]: ["Ingwe", "Custom", "Evolve", "Incentive", "Summit"],
-  [schemeId("Bonitas Medical Fund")]: [
-    "BonStart",
-    "BonEssential",
-    "BonClassic",
-    "BonComplete",
-    "BonCap",
-  ],
-  [schemeId("GEMS (Government Employees Medical Scheme)")]: [
-    "Emerald",
-    "Ruby",
-    "Sapphire",
-    "Beryl",
-    "Onyx",
-  ],
-};
-
-const rows: Array<[string, MedicalAidSchemeType, string]> = [
-  ["Discovery Health Medical Scheme", "open", "Discovery Health (Pty) Ltd"],
-  ["Momentum Health", "open", "Momentum Medical Scheme Administrators"],
-  ["Bonitas Medical Fund", "open", "Bonitas Medical Fund"],
-  ["Medihelp", "open", "Medihelp"],
-  ["Bestmed Medical Scheme", "open", "Bestmed Medical Scheme"],
-  ["Fedhealth Medical Scheme", "open", "Fedhealth"],
-  ["Keyhealth Medical Scheme", "open", "Medscheme"],
-  ["Profmed Medical Scheme", "open", "Profmed"],
-  ["LA Health Medical Scheme", "open", "Medscheme"],
-  ["Spectramed Medical Scheme", "open", "Medscheme"],
-  ["Resolution Health Medical Scheme", "open", "Resolution Health"],
-  ["CompCare Medical Scheme", "open", "CompCare Wellness"],
-  ["Sizwe Medical Fund", "open", "Sizwe Medical Fund"],
-  ["Simples Medical Scheme", "open", "Agility"],
-  ["Momentum Advantage", "open", "Momentum Medical Scheme Administrators"],
-  ["Selfmed Medical Scheme", "open", "Selfmed"],
-  ["Medshield Medical Scheme", "open", "Medshield"],
-  ["Prosperity Medical Scheme", "open", "Agility"],
-  ["Umvuzo Health Medical Scheme", "open", "Umvuzo"],
-  ["Makoti Medical Scheme", "open", "Makoti"],
-  ["Oxygen Medical Scheme", "open", "Agility"],
-  ["National Independent Medical Aid Scheme (NIMAS)", "open", "NIMAS"],
-  ["Alliance Midmed Medical Scheme", "open", "Alliance Midmed"],
-  ["Medxxi Medical Scheme", "open", "Agility"],
-  ["Sanlam Health", "open", "Sanlam"],
-  ["Remed Medical Aid Scheme", "open", "Agility"],
-  ["Topmed Medical Scheme", "open", "Topmed"],
-  ["Universal Healthcare Medical Fund", "open", "Universal"],
-  ["GEMS (Government Employees Medical Scheme)", "restricted", "GEMS"],
-  ["Polmed", "restricted", "Medscheme"],
-  ["Transmed Medical Fund", "restricted", "Medscheme"],
-  ["Nedgroup Medical Aid Scheme", "restricted", "Netcare"],
-  ["Anglo American Medical Scheme (AAMAS)", "restricted", "Anglo American"],
-  ["Barloworld Medical Scheme", "restricted", "Medscheme"],
-  ["Camaf Medical Scheme", "restricted", "Camaf"],
-  ["Coastmed", "restricted", "Medscheme"],
-  ["De Beers Medical Scheme", "restricted", "De Beers"],
-  ["Engen Medical Benefit Fund", "restricted", "Momentum"],
-  ["Glencore Medical Scheme", "restricted", "Momentum"],
-  ["Old Mutual Staff Medical Aid Fund", "restricted", "Medscheme"],
-  ["Sasolmed", "restricted", "Sasolmed"],
-  ["Thebemed Medical Scheme", "restricted", "Agility"],
-  ["TFG Medical Aid Scheme", "restricted", "Medscheme"],
-  ["Vodacom Medical Scheme", "restricted", "Momentum"],
-  ["Chromed Medical Scheme", "restricted", "Momentum"],
-  ["Hosmed Medical Aid Scheme", "restricted", "Hosmed"],
-  ["Netcare Medical Scheme", "restricted", "Netcare"],
-  ["Pick n Pay Medical Scheme", "restricted", "Medscheme"],
-  ["Shoprite/Checkers Medical Scheme", "restricted", "Medscheme"],
-  ["Wooltru Healthcare Fund", "restricted", "Medscheme"],
-  ["Petrosure Medical Scheme", "restricted", "Momentum"],
-  ["First Rand Group Medical Scheme", "restricted", "Medscheme"],
-  ["Standard Bank Medical Scheme", "restricted", "Medscheme"],
-  ["ABSA Group Medical Scheme", "restricted", "Medscheme"],
-  ["ACFC Medical Fund", "restricted", "Momentum"],
-  ["Armscor Medical Scheme", "restricted", "Medscheme"],
-  ["BMW Employees Medical Aid Society", "restricted", "Medscheme"],
-  ["Eskom Medical Scheme", "restricted", "Medscheme"],
-  ["Gesondheidsplan (GEMAS)", "restricted", "Agility"],
-  ["Impala Medical Plan", "restricted", "Momentum"],
-  ["Massmart Health Plan", "restricted", "Medscheme"],
-  ["Mercedes-Benz Medical Aid Fund", "restricted", "Medscheme"],
-  ["Minemed Medical Scheme", "restricted", "Momentum"],
-  ["Municipal Medical Aid Fund (MUNIMED)", "restricted", "Munimed"],
-  ["Nampak Medical Aid Scheme", "restricted", "Medscheme"],
-  ["Parmed Medical Aid Scheme", "restricted", "Parmed"],
-  ["Popcru Group of Companies Medical Scheme", "restricted", "Agility"],
-  ["Rand Mutual Assurance", "restricted", "RMA"],
-  ["Samwumed", "restricted", "Samwumed"],
-  ["Suremed Health", "restricted", "Momentum"],
-  ["Tritoria Medical Fund", "restricted", "Agility"],
-  ["Tsogo Sun Group Medical Scheme", "restricted", "Medscheme"],
-  ["Volkswagen Medical Aid Fund", "restricted", "Medscheme"],
-  ["Xstrata Medical Scheme", "restricted", "Momentum"],
-];
-
-export const DEFAULT_MEDICAL_AID_SCHEMES: MedicalAidScheme[] = rows.map(
-  ([name, type, administrator]) => {
-    const id = schemeId(name);
-    return {
-      id,
-      tenantId: null,
-      name,
-      type,
-      administrator,
-      isActive: true,
-      acceptedByPractice: true,
-      plans: DEFAULT_PLAN_OPTIONS[id] ?? [],
-      createdAt: now,
-    };
-  },
-);
 
 export const ICD10_CODES: Icd10Code[] = [
   { code: "A09", description: "Infectious gastroenteritis and colitis, unspecified", category: "A00-B99" },
@@ -208,7 +88,3 @@ export const TARIFF_CODES: TariffCode[] = [
   { code: "8505", description: "Pap smear", rate: 390 },
   { code: "2110", description: "Removal of foreign body", rate: 580 },
 ];
-
-export function acceptedSchemes(schemes: MedicalAidScheme[]) {
-  return schemes.filter((scheme) => scheme.isActive && scheme.acceptedByPractice);
-}

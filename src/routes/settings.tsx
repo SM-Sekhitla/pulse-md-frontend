@@ -153,7 +153,6 @@ function MedicalAidSchemesPanel({
   onManagePlans: (scheme: MedicalAidScheme) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [type, setType] = useState("all");
   const [status, setStatus] = useState("all");
 
   const filtered = useMemo(() => {
@@ -162,19 +161,19 @@ function MedicalAidSchemesPanel({
       const matchesQuery =
         !needle ||
         scheme.name.toLowerCase().includes(needle) ||
+        (scheme.medilinkCode ?? "").toLowerCase().includes(needle) ||
         scheme.administrator.toLowerCase().includes(needle);
-      const matchesType = type === "all" || scheme.type === type;
       const matchesStatus =
         status === "all" ||
         (status === "accepted" && scheme.acceptedByPractice) ||
         (status === "not_accepted" && !scheme.acceptedByPractice);
-      return matchesQuery && matchesType && matchesStatus;
+      return matchesQuery && matchesStatus;
     });
-  }, [query, schemes, status, type]);
+  }, [query, schemes, status]);
 
   const accepted = schemes.filter((scheme) => scheme.acceptedByPractice).length;
-  const openAccepted = schemes.filter(
-    (scheme) => scheme.acceptedByPractice && scheme.type === "open",
+  const noMembershipCheck = schemes.filter(
+    (scheme) => scheme.acceptedByPractice && scheme.patientQuery === false,
   ).length;
 
   return (
@@ -193,7 +192,7 @@ function MedicalAidSchemesPanel({
       <div className="mt-5 grid gap-3 md:grid-cols-3">
         <Metric label="Total schemes" value={schemes.length} />
         <Metric label="Accepted by your practice" value={accepted} />
-        <Metric label="Open schemes" value={openAccepted} />
+        <Metric label="No membership check" value={noMembershipCheck} />
       </div>
 
       <div className="mt-5 flex flex-wrap gap-3">
@@ -206,15 +205,6 @@ function MedicalAidSchemesPanel({
             className="h-9 w-full rounded-md border border-border bg-white pl-9 pr-3 text-[13px] outline-none focus:border-blue"
           />
         </div>
-        <select
-          value={type}
-          onChange={(event) => setType(event.target.value)}
-          className="h-9 rounded-md border border-border bg-white px-3 text-[13px]"
-        >
-          <option value="all">All types</option>
-          <option value="open">Open</option>
-          <option value="restricted">Restricted</option>
-        </select>
         <select
           value={status}
           onChange={(event) => setStatus(event.target.value)}
@@ -233,7 +223,7 @@ function MedicalAidSchemesPanel({
               {[
                 "",
                 "Scheme name",
-                "Type",
+                "Medilink code",
                 "Administrator",
                 "Plans configured",
               ].map((heading) => (
@@ -265,11 +255,14 @@ function MedicalAidSchemesPanel({
                   {scheme.name}
                 </td>
                 <td className="px-4 py-3">
-                  <span
-                    className={`pulse-badge ${scheme.type === "open" ? "bg-teal/20 text-[#04756F]" : "bg-muted text-muted-foreground"}`}
-                  >
-                    {scheme.type === "open" ? "Open" : "Restricted"}
+                  <span className="font-mono text-[12.5px]">
+                    {scheme.medilinkCode ?? "None"}
                   </span>
+                  {scheme.patientQuery === false && (
+                    <span className="pulse-badge ml-2 bg-muted text-muted-foreground">
+                      No membership check
+                    </span>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-[12px] text-muted-foreground">
                   {scheme.administrator}

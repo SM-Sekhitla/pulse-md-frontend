@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   LogOut,
   Mail,
+  HeartPulse,
   Menu,
   ScrollText,
   Settings,
@@ -56,6 +57,7 @@ const NAV = [
     label: "Platform",
     items: [
       { to: "/admin/users", label: "Users", icon: Users },
+      { to: "/admin/medical-aid", label: "Medical aids", icon: HeartPulse },
       { to: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
       { to: "/admin/audit", label: "Audit log", icon: ScrollText },
       { to: "/admin/logs", label: "System logs", icon: FileText },
@@ -80,6 +82,8 @@ const DESCRIPTIONS: Record<string, string> = {
     "The right tools for every team. Manage what each practice can access.",
   "/admin/users":
     "Your people, connected. View accounts and access across the platform.",
+  "/admin/medical-aid":
+    "Keep the Medilink scheme list and routing codes accurate for every practice.",
   "/admin/subscriptions":
     "Keep practice plans and estimated subscription revenue in view.",
   "/admin/audit":

@@ -319,7 +319,10 @@ function SettingsForm({
 }: {
   settings: Settings;
   providers: MedilinkProvider[];
-  schemes: Array<Pick<MedicalAidScheme, "id" | "name" | "plans" | "isActive">>;
+  schemes: Array<Pick<
+      MedicalAidScheme,
+      "id" | "name" | "plans" | "isActive" | "medilinkCode" | "patientQuery"
+    >>;
   tenantId: string;
   cataloguesLoading: boolean;
   catalogueError: boolean;
@@ -356,8 +359,7 @@ function SettingsForm({
           {practice?.name ? `: ${practice.name}` : ""}
         </div>
         <p className="mt-2 text-sm text-white/80">
-          Start with one connection test. No BHF, scheme routing codes or doctor
-          profiles are needed for this step.
+          Start with one connection test. No BHF or doctor profiles are needed for this step.
         </p>
         <span className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-xs">
           Sandbox environment
@@ -507,22 +509,22 @@ function SettingsForm({
         <h3 className="font-semibold">Test a membership (when ready)</h3>
         <p className="text-muted-foreground">
           After the connection works, Medilink must provide an authorised test
-          BHF, one scheme Option code and a matching test membership. You can
+          BHF and a matching test membership for a scheme on the platform list. You can
           finish the connection test without these.
         </p>
         <p className="text-muted-foreground">
-          Configure them below, then use Patients → New patient → Medical aid →
+          Configure the BHF below, then use Patients → New patient → Medical aid →
           Check membership. A connection success alone does not test membership
           or claims.
         </p>
       </section>
       <details className="rounded-xl border p-5">
         <summary className="cursor-pointer font-semibold">
-          Practice settings (supplier, doctors and routing codes)
+          Practice settings (supplier, doctors and routing overrides)
         </summary>
         <p className="my-4 text-sm text-muted-foreground">
           Practice details are filled from registration where available. Use
-          identifiers and routing codes confirmed by Medilink; no dummy values
+          identifiers confirmed by Medilink; no dummy values
           are generated.
         </p>
         {cataloguesLoading && (
@@ -698,10 +700,12 @@ function SettingsForm({
               </ActionButton>
             </section>
             <section>
-              <h3 className="font-semibold">Medical aid routing</h3>
+              <h3 className="font-semibold">Medical aid routing overrides</h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Enter Option codes from Medilink’s scheme list. Plan names and
-                routing codes are separate values.
+                Every scheme already has its Medilink code from the platform
+                scheme list. Add a row only when this practice must use a
+                different code for a scheme or plan. Leave this empty
+                otherwise.
               </p>
               {form.schemeMappings.map((mapping, index) => (
                 <div
@@ -730,7 +734,7 @@ function SettingsForm({
                         .filter((s) => s.isActive)
                         .map((s) => (
                           <option key={s.id} value={s.id}>
-                            {s.name}
+                            {s.name} ({s.medilinkCode ?? "no code"})
                           </option>
                         ))}
                     </select>
@@ -762,10 +766,14 @@ function SettingsForm({
                     </select>
                   </label>
                   <label className="text-sm">
-                    Option code
+                    Override code
                     <input
                       required
                       className={input}
+                      placeholder={
+                        schemes.find((s) => s.id === mapping.schemeId)
+                          ?.medilinkCode ?? ""
+                      }
                       maxLength={4}
                       pattern="[A-Za-z0-9]{1,4}"
                       value={mapping.optionCode}
@@ -811,7 +819,7 @@ function SettingsForm({
                   })
                 }
               >
-                <Plus size={16} /> Add routing code
+                <Plus size={16} /> Add routing override
               </ActionButton>
             </section>
             <section className="rounded-lg border p-4 text-sm space-y-2">
