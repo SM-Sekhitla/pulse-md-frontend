@@ -1,3 +1,10 @@
+## [1.4.1](https://github.com/SM-Sekhitla/pulse-md-frontend/compare/v1.4.0...v1.4.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* added search field on dropdowns ([88de4d3](https://github.com/SM-Sekhitla/pulse-md-frontend/commit/88de4d355693cd987a38730f274b36e0b7a4c71a))
+
 # [1.4.0](https://github.com/SM-Sekhitla/pulse-md-frontend/compare/v1.3.1...v1.4.0) (2026-12-09)
 
 
