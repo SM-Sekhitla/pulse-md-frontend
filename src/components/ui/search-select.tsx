@@ -116,8 +116,10 @@ export function SearchSelect({
           data-placeholder={selected && selected.value !== "" ? undefined : ""}
           title={selected?.label}
           className={cn(
-            "inline-flex min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-white px-3 py-2 text-left text-[13px] outline-none focus:border-blue disabled:cursor-not-allowed disabled:opacity-60 data-[placeholder]:text-muted-foreground",
+            "min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-white px-3 py-2 text-left text-[13px] outline-none focus:border-blue disabled:cursor-not-allowed disabled:opacity-60 data-[placeholder]:text-muted-foreground",
             className,
+            // After className so a "block" there cannot push the chevron onto its own line.
+            "inline-flex",
           )}
         >
           <span className="min-w-0 flex-1 truncate">
