@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { ConsultationRecorder } from "@/components/consultation-recorder";
 import { useEffect, useRef, useState } from "react";
 import { Mic, Square } from "lucide-react";
@@ -241,7 +242,7 @@ export function VoiceNotes({
         placeholder="Your dictated words appear here. Check names, medicines, numbers and negations before adding them to the notes."
       />
       <div className="flex flex-wrap gap-3">
-        <select
+        <SearchSelect
           aria-label="Insert transcript into"
           value={section}
           disabled={disabled || active || starting}
@@ -251,7 +252,7 @@ export function VoiceNotes({
           <option value="examination">Examination</option>
           <option value="assessment">Assessment</option>
           <option value="plan">Plan</option>
-        </select>
+        </SearchSelect>
         <ActionButton
           type="button"
           className="gp-button"

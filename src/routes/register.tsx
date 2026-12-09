@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { AddressAutocomplete } from "@/components/address-autocomplete";
 import { ActionButton } from "@/components/action-feedback";
 import { createFileRoute, Link, useNavigate } from "@/lib/router-compat";
@@ -569,7 +570,7 @@ function SelectInput({
   return (
     <label className="block">
       <span className="text-[12.5px] font-medium text-navy">{label}</span>
-      <select
+      <SearchSelect
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -581,7 +582,7 @@ function SelectInput({
             {option}
           </option>
         ))}
-      </select>
+      </SearchSelect>
     </label>
   );
 }

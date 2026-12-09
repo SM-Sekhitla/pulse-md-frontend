@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { InvoicePayments } from "@/components/invoice-payments";
 import { ActionButton } from "@/components/action-feedback";
 import { createFileRoute, Link } from "@/lib/router-compat";
@@ -153,7 +154,7 @@ function Billing() {
                   className="h-9 w-full rounded-md border border-border bg-white pl-9 pr-3 text-[13px] outline-none focus:border-blue"
                 />
               </div>
-              <select
+              <SearchSelect
                 value={status}
                 onChange={(event) => setStatus(event.target.value)}
                 className="h-9 rounded-md border border-border bg-white px-3 text-[13px]"
@@ -171,7 +172,7 @@ function Billing() {
                     {item}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
               <ActionButton
                 onClick={openNewInvoice}
                 className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-blue px-3.5 py-1.5 text-[13px] font-medium text-white hover:opacity-90"
@@ -453,7 +454,7 @@ function NewInvoiceModal({
     <Modal title="New invoice" onClose={onClose}>
       <div className="space-y-5">
         <Field label="Patient">
-          <select
+          <SearchSelect
             value={patientId}
             onChange={(event) => selectPatient(event.target.value)}
             className={inputClass}
@@ -463,7 +464,7 @@ function NewInvoiceModal({
                 {patient.firstName} {patient.lastName}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
 
         <div>
@@ -496,7 +497,7 @@ function NewInvoiceModal({
             )}
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Scheme">
-                <select
+                <SearchSelect
                   value={schemeId}
                   onChange={(event) => {
                     setSchemeId(event.target.value);
@@ -509,11 +510,11 @@ function NewInvoiceModal({
                       {scheme.name}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </Field>
               <Field label="Plan">
                 {selectedScheme?.plans.length ? (
-                  <select
+                  <SearchSelect
                     value={plan}
                     onChange={(event) => setPlan(event.target.value)}
                     className={inputClass}
@@ -525,7 +526,7 @@ function NewInvoiceModal({
                       </option>
                     ))}
                     <option value="Other">Other (type below)</option>
-                  </select>
+                  </SearchSelect>
                 ) : (
                   <input
                     value={plan}
@@ -791,7 +792,7 @@ function TariffEditor({
                 className="border-t border-border"
               >
                 <td className="px-3 py-2">
-                  <select
+                  <SearchSelect
                     value={row.code}
                     onChange={(event) => {
                       const selected = TARIFF_CODES.find(
@@ -806,7 +807,7 @@ function TariffEditor({
                         {item.code}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </td>
                 <td className="px-3 py-2 text-navy">{row.description}</td>
                 <td className="px-3 py-2">

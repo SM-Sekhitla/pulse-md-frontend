@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
@@ -141,7 +142,7 @@ function MedicalAidAdminPage() {
             className="h-9 w-full rounded-md border border-border bg-white pl-9 pr-3 text-[13px] outline-none focus:border-blue"
           />
         </div>
-        <select
+        <SearchSelect
           value={filter}
           onChange={(e) => { setFilter(e.target.value); setPage(1); }}
           aria-label="Filter schemes"
@@ -152,7 +153,7 @@ function MedicalAidAdminPage() {
           <option value="inactive">Inactive</option>
           <option value="no_query">No membership check</option>
           <option value="no_code">Without a code</option>
-        </select>
+        </SearchSelect>
       </div>
 
       <div className="mt-4 overflow-x-auto rounded-lg border border-border">

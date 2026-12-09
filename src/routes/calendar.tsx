@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import {
   Sheet,
   SheetContent,
@@ -239,7 +240,7 @@ function CalendarPage() {
           </label>
           <label className="text-xs font-medium text-navy">
             Doctor
-            <select
+            <SearchSelect
               value={doctor}
               onChange={(e) => setDoctor(e.target.value)}
               className="mt-1 block rounded-md border border-border bg-white p-2 text-sm"
@@ -250,11 +251,11 @@ function CalendarPage() {
                 .map((gp) => (
                   <option key={gp}>{gp}</option>
                 ))}
-            </select>
+            </SearchSelect>
           </label>
           <label className="text-xs font-medium text-navy">
             Booking status
-            <select
+            <SearchSelect
               value={status}
               onChange={(e) => setStatus(e.target.value)}
               className="mt-1 block rounded-md border border-border bg-white p-2 text-sm"
@@ -263,7 +264,7 @@ function CalendarPage() {
               {appointmentStatusSchema.options.map((s) => (
                 <option key={s}>{s}</option>
               ))}
-            </select>
+            </SearchSelect>
           </label>
         </div>
         {(search || doctor || status) && (
@@ -314,7 +315,7 @@ function CalendarPage() {
                         Book appointment
                       </ActionButton>
                       {bookings.length ? (
-                        <select
+                        <SearchSelect
                           aria-label={`Appointments for ${p.firstName} ${p.lastName}`}
                           value=""
                           onChange={(e) => {
@@ -340,7 +341,7 @@ function CalendarPage() {
                               {a.status}
                             </option>
                           ))}
-                        </select>
+                        </SearchSelect>
                       ) : (
                         <span className="text-xs text-muted-foreground">
                           No appointments booked

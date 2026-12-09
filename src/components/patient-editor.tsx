@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { MembershipLookup } from "@/components/membership-lookup";
 import { useQuery } from "@tanstack/react-query";
 import { getMedicalAidSchemes } from "@/lib/medical-aid-api";
@@ -150,31 +151,31 @@ export function PatientEditor({
           </div>
           <label className="block text-sm">
             Gender
-            <select
+            <SearchSelect
               value={form.gender}
               onChange={(e) => set("gender", e.target.value)}
               className="mt-1 rounded-md border p-2"
             >
               <option value="F">Female</option>
               <option value="M">Male</option>
-            </select>
+            </SearchSelect>
           </label>
           <label className="block text-sm">
             Billing type
-            <select
+            <SearchSelect
               value={form.billingType}
               onChange={(e) => set("billingType", e.target.value)}
               className="ml-3 rounded-md border p-2"
             >
               <option value="private">Private</option>
               <option value="medical_aid">Medical aid</option>
-            </select>
+            </SearchSelect>
           </label>
           {form.billingType === "medical_aid" && (
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm">
                 Medical aid scheme
-                <select
+                <SearchSelect
                   value={form.medicalAidSchemeId || ""}
                   required
                   onChange={(e) => {
@@ -202,7 +203,7 @@ export function PatientEditor({
                         {s.name}
                       </option>
                     ))}
-                </select>
+                </SearchSelect>
               </label>
               {(
                 [

@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { ProfileImage } from "@/components/profile-image";
 import { ActionButton } from "@/components/action-feedback";
 import {
@@ -363,7 +364,7 @@ function BookingForm() {
               />
               <div>
                 <Label>Visit type</Label>
-                <select
+                <SearchSelect
                   value={form.appointmentType}
                   onChange={(e) =>
                     set("appointmentType", e.target.value as AppointmentType)
@@ -375,7 +376,7 @@ function BookingForm() {
                       {t}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </div>
               <div>
                 <Label>Reason for visit</Label>
@@ -437,7 +438,7 @@ function BookingForm() {
                   />
                 </Field>
                 <Field label="Gender">
-                  <select
+                  <SearchSelect
                     value={form.gender}
                     onChange={(e) => set("gender", e.target.value as "M" | "F")}
                     className={inp}
@@ -445,7 +446,7 @@ function BookingForm() {
                     <option value="">Select…</option>
                     <option value="F">Female</option>
                     <option value="M">Male</option>
-                  </select>
+                  </SearchSelect>
                 </Field>
                 <Field label="Mobile number">
                   <input
@@ -464,7 +465,7 @@ function BookingForm() {
                   />
                 </Field>
                 <Field label="Province">
-                  <select
+                  <SearchSelect
                     value={form.province}
                     onChange={(e) => {
                       set("province", e.target.value);
@@ -478,10 +479,10 @@ function BookingForm() {
                         {p}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </Field>
                 <Field label="Suburb">
-                  <select
+                  <SearchSelect
                     value={form.suburb}
                     onChange={(e) => set("suburb", e.target.value)}
                     disabled={!form.province}
@@ -495,7 +496,7 @@ function BookingForm() {
                         {s}
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </Field>
                 <div className="sm:col-span-2">
                   <Label>Payment type</Label>
@@ -542,7 +543,7 @@ function BookingForm() {
                     </div>
                     <div className="mt-3 grid gap-4 sm:grid-cols-2">
                       <Field label="Scheme">
-                        <select
+                        <SearchSelect
                           value={form.medicalAidSchemeId}
                           onChange={(e) => {
                             const scheme = schemes.find(
@@ -563,11 +564,11 @@ function BookingForm() {
                               {scheme.name} - {scheme.administrator}
                             </option>
                           ))}
-                        </select>
+                        </SearchSelect>
                       </Field>
                       <Field label="Plan / option">
                         {selectedScheme?.plans.length ? (
-                          <select
+                          <SearchSelect
                             value={form.medicalAidPlan}
                             onChange={(e) =>
                               set("medicalAidPlan", e.target.value)
@@ -580,7 +581,7 @@ function BookingForm() {
                                 {plan}
                               </option>
                             ))}
-                          </select>
+                          </SearchSelect>
                         ) : (
                           <input
                             value={form.medicalAidPlan}

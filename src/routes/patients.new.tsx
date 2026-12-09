@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { MembershipLookup } from "@/components/membership-lookup";
 import { membershipService } from "@/services/membership";
 import { toast } from "sonner";
@@ -203,14 +204,14 @@ function NewPatient() {
               />
             </Field>
             <Field label="Gender">
-              <select
+              <SearchSelect
                 value={gender}
                 onChange={(e) => setGender(e.target.value as "M" | "F")}
                 className="block w-full rounded-md border border-border bg-white px-3 py-2 text-[13px] outline-none focus:border-blue"
               >
                 <option value="F">Female</option>
                 <option value="M">Male</option>
-              </select>
+              </SearchSelect>
             </Field>
             <Field label="ID number">
               <Inp
@@ -288,7 +289,7 @@ function NewPatient() {
                 </div>
                 <Grid>
                   <Field label="Scheme*">
-                    <select
+                    <SearchSelect
                       value={schemeId}
                       onChange={(e) => {
                         setSchemeId(e.target.value);
@@ -301,11 +302,11 @@ function NewPatient() {
                           {scheme.name} - {scheme.administrator}
                         </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                   </Field>
                   <Field label="Plan / option*">
                     {availablePlans.length > 0 ? (
-                      <select
+                      <SearchSelect
                         value={planName}
                         onChange={(e) => setPlanName(e.target.value)}
                         className="block w-full rounded-md border border-border bg-white px-3 py-2 text-[13px] outline-none focus:border-blue"
@@ -317,7 +318,7 @@ function NewPatient() {
                           </option>
                         ))}
                         <option value="__other">Other (type below)</option>
-                      </select>
+                      </SearchSelect>
                     ) : (
                       <Inp
                         value={customPlanName}
@@ -380,7 +381,7 @@ function NewPatient() {
                         />
                       </Field>
                       <Field label="Relationship to main member">
-                        <select
+                        <SearchSelect
                           value={relationshipToMain}
                           onChange={(e) =>
                             setRelationshipToMain(
@@ -393,7 +394,7 @@ function NewPatient() {
                           <option value="child">Child</option>
                           <option value="parent">Parent</option>
                           <option value="other">Other dependant</option>
-                        </select>
+                        </SearchSelect>
                       </Field>
                     </>
                   )}
@@ -565,7 +566,7 @@ function Sel({
   onChange?: (v: string) => void;
 }) {
   return (
-    <select
+    <SearchSelect
       value={value}
       onChange={(e) => onChange?.(e.target.value)}
       className="block w-full rounded-md border border-border bg-white px-3 py-2 text-[13px] outline-none focus:border-blue"
@@ -575,7 +576,7 @@ function Sel({
           {o}
         </option>
       ))}
-    </select>
+    </SearchSelect>
   );
 }
 

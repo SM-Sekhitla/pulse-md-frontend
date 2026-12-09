@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { ProfileImage } from "@/components/profile-image";
 import { ActionButton } from "@/components/action-feedback";
 import { createFileRoute, Link } from "@/lib/router-compat";
@@ -147,7 +148,7 @@ function PublicBookingList() {
 
           <div className="mt-10 rounded-2xl border border-white/15 bg-white/95 p-4 shadow-2xl backdrop-blur">
             <div className="grid gap-3 md:grid-cols-12">
-              <select
+              <SearchSelect
                 value={province}
                 onChange={(e) => setProvince(e.target.value)}
                 className="h-11 rounded-xl border border-border bg-white px-3 text-[13px] text-navy outline-none focus:border-blue md:col-span-3"
@@ -158,7 +159,7 @@ function PublicBookingList() {
                     {p}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
 
               <div className="relative md:col-span-4">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -170,7 +171,7 @@ function PublicBookingList() {
                 />
               </div>
 
-              <select
+              <SearchSelect
                 value={type}
                 onChange={(e) => setType(e.target.value)}
                 className="h-11 rounded-xl border border-border bg-white px-3 text-[13px] text-navy outline-none focus:border-blue md:col-span-2"
@@ -181,9 +182,9 @@ function PublicBookingList() {
                     {t}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
 
-              <select
+              <SearchSelect
                 value={avail}
                 onChange={(e) => setAvail(e.target.value as AvailabilityFilter)}
                 className="h-11 rounded-xl border border-border bg-white px-3 text-[13px] text-navy outline-none focus:border-blue md:col-span-2"
@@ -191,7 +192,7 @@ function PublicBookingList() {
                 <option value="any">Any time</option>
                 <option value="today">Available today</option>
                 <option value="week">Available this week</option>
-              </select>
+              </SearchSelect>
 
               <ActionButton
                 onClick={onSearch}

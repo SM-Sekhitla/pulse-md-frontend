@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { createFileRoute, Link } from "@/lib/router-compat";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -97,7 +98,7 @@ function AllPractices() {
             className="h-9 w-[280px] rounded-md border border-border bg-white px-3 text-[13px] outline-none focus:border-blue"
           />
         </label>
-        <select
+        <SearchSelect
           aria-label="Filter by practice status"
           value={statusFilter}
           onChange={(e) =>
@@ -110,8 +111,8 @@ function AllPractices() {
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
           <option value="rejected">Rejected</option>
-        </select>
-        <select
+        </SearchSelect>
+        <SearchSelect
           aria-label="Filter by plan"
           value={planFilter}
           onChange={(e) => setPlanFilter(e.target.value)}
@@ -121,7 +122,7 @@ function AllPractices() {
           <option value="Starter">Starter</option>
           <option value="Growth">Growth</option>
           <option value="Enterprise">Enterprise</option>
-        </select>
+        </SearchSelect>
         <div className="admin-result-count" role="status">
           {rows.length} result{rows.length === 1 ? "" : "s"}
         </div>

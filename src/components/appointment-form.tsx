@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { ActionButton, ActionForm } from "@/components/action-feedback";
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
@@ -155,7 +156,7 @@ export function AppointmentForm({
           onChange={(e) => setSearch(e.target.value)}
           className="block w-full rounded-md border border-border bg-white px-3 py-2 text-[13px] outline-none focus:border-blue"
         />
-        <select
+        <SearchSelect
           disabled={!!existing}
           value={patientId}
           onChange={(e) => setPatientId(e.target.value)}
@@ -167,7 +168,7 @@ export function AppointmentForm({
               {p.lastName}, {p.firstName} · {p.medicalAid}
             </option>
           ))}
-        </select>
+        </SearchSelect>
         {selectedPatient && (
           <div className="mt-2 rounded-md border border-border bg-surface px-3 py-1.5 text-[12px] text-muted-foreground">
             Selected:{" "}
@@ -181,7 +182,7 @@ export function AppointmentForm({
 
       <div className="grid grid-cols-2 gap-4">
         <Section icon={<Stethoscope className="h-4 w-4" />} title="Visit type">
-          <select
+          <SearchSelect
             value={type}
             onChange={(e) => setType(e.target.value as AppointmentType)}
             className="block w-full rounded-md border border-border bg-white px-3 py-2 text-[13px] outline-none focus:border-blue"
@@ -189,10 +190,10 @@ export function AppointmentForm({
             {TYPES.map((t) => (
               <option key={t}>{t}</option>
             ))}
-          </select>
+          </SearchSelect>
         </Section>
         <Section icon={<MapPin className="h-4 w-4" />} title="Room">
-          <select
+          <SearchSelect
             value={room}
             onChange={(e) => setRoom(e.target.value)}
             className="block w-full rounded-md border border-border bg-white px-3 py-2 text-[13px] outline-none focus:border-blue"
@@ -200,7 +201,7 @@ export function AppointmentForm({
             {ROOMS.map((r) => (
               <option key={r}>{r}</option>
             ))}
-          </select>
+          </SearchSelect>
         </Section>
       </div>
 
@@ -222,7 +223,7 @@ export function AppointmentForm({
           />
         </Section>
         <Section icon={<Clock className="h-4 w-4" />} title="Duration">
-          <select
+          <SearchSelect
             value={duration}
             onChange={(e) => setDuration(parseInt(e.target.value))}
             className="block w-full rounded-md border border-border bg-white px-3 py-2 text-[13px] outline-none focus:border-blue"
@@ -232,7 +233,7 @@ export function AppointmentForm({
                 {d} min
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Section>
       </div>
 
@@ -248,7 +249,7 @@ export function AppointmentForm({
 
       <label className="block text-sm">
         Doctor
-        <select
+        <SearchSelect
           value={gpName}
           onChange={(e) => setChosenGp(e.target.value)}
           className="ml-3 rounded border p-2"
@@ -262,7 +263,7 @@ export function AppointmentForm({
               </option>
             );
           })}
-        </select>
+        </SearchSelect>
       </label>
       <div className="rounded-md border border-border bg-surface px-3 py-2 text-[12px] text-muted-foreground">
         Will be booked with{" "}

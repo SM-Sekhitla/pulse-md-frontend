@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { ActionButton, ActionForm } from "@/components/action-feedback";
 import { createFileRoute } from "@/lib/router-compat";
 import { useState } from "react";
@@ -186,14 +187,14 @@ function AddModal({ onClose }: { onClose: () => void }) {
       <ActionForm onSubmit={submit} className="space-y-4">
         <label className="block text-sm">
           Role
-          <select
+          <SearchSelect
             value={role}
             onChange={(e) => setRole(e.target.value)}
             className="ml-3 rounded border p-2"
           >
             <option value="receptionist">Receptionist</option>
             <option value="doctor">Doctor</option>
-          </select>
+          </SearchSelect>
         </label>
         {role === "doctor" && (
           <Input label="HPCSA number" value={hpcsa} onChange={setHpcsa} />

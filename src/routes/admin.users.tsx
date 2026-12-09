@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { createFileRoute } from "@/lib/router-compat";
 import { AdminShell } from "@/components/admin-shell";
 import { Badge } from "@/components/badge-pill";
@@ -44,7 +45,7 @@ function AdminUsers() {
             placeholder="Search name, email or practice…"
           />
         </label>
-        <select
+        <SearchSelect
           aria-label="Filter users by role"
           value={role}
           onChange={(event) => {
@@ -68,7 +69,7 @@ function AdminUsers() {
                 : value.charAt(0).toUpperCase() + value.slice(1)}
             </option>
           ))}
-        </select>
+        </SearchSelect>
         <span className="admin-result-count" role="status">
           {users.length} user{users.length === 1 ? "" : "s"}
         </span>

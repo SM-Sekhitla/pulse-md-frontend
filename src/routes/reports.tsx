@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { downloadCsv } from "@/lib/csv";
 import { useMemo } from "react";
 import { ActionButton } from "@/components/action-feedback";
@@ -176,7 +177,7 @@ function ClaimsSummary({ invoices }: { invoices: any[] }) {
           onChange={(e) => setTo(e.target.value)}
           className={inputClass}
         />
-        <select
+        <SearchSelect
           value={scheme}
           onChange={(event) => setScheme(event.target.value)}
           className={inputClass}
@@ -187,8 +188,8 @@ function ClaimsSummary({ invoices }: { invoices: any[] }) {
               {item.name}
             </option>
           ))}
-        </select>
-        <select
+        </SearchSelect>
+        <SearchSelect
           value={status}
           onChange={(event) => setStatus(event.target.value)}
           className={inputClass}
@@ -206,7 +207,7 @@ function ClaimsSummary({ invoices }: { invoices: any[] }) {
               {item.replace("_", " ")}
             </option>
           ))}
-        </select>
+        </SearchSelect>
       </div>
       <DataTable
         headings={[

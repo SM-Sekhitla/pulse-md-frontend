@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, CheckCircle2, Link2, Plus, Trash2 } from "lucide-react";
@@ -43,7 +44,7 @@ export function AdminMedilinkSettings() {
         </summary>
         <label className="mt-4 block text-sm">
           Practice
-          <select
+          <SearchSelect
             className={input}
             value={tenantId}
             onChange={(e) => setTenantId(e.target.value)}
@@ -54,7 +55,7 @@ export function AdminMedilinkSettings() {
                 {practice.name}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </label>
         {tenantId && tenant.tenants.some((p) => p.id === tenantId) ? (
           <>
@@ -582,7 +583,7 @@ function SettingsForm({
                 ))}
                 <label className="text-sm">
                   Place of service
-                  <select
+                  <SearchSelect
                     className={input}
                     value={form.placeOfService}
                     onChange={(e) =>
@@ -594,7 +595,7 @@ function SettingsForm({
                   >
                     <option value={11}>Consulting room (11)</option>
                     <option value={12}>Home visit (12)</option>
-                  </select>
+                  </SearchSelect>
                 </label>
               </div>
             </section>
@@ -611,7 +612,7 @@ function SettingsForm({
                 >
                   <label className="text-sm">
                     Doctor
-                    <select
+                    <SearchSelect
                       required
                       className={input}
                       value={provider.userId}
@@ -640,7 +641,7 @@ function SettingsForm({
                           {p.name || p.id}
                         </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                   </label>
                   {(["bhf", "hpcsa"] as const).map((key) => (
                     <label className="text-sm" key={key}>
@@ -714,7 +715,7 @@ function SettingsForm({
                 >
                   <label className="text-sm">
                     Scheme
-                    <select
+                    <SearchSelect
                       required
                       className={input}
                       value={mapping.schemeId}
@@ -737,11 +738,11 @@ function SettingsForm({
                             {s.name} ({s.medilinkCode ?? "no code"})
                           </option>
                         ))}
-                    </select>
+                    </SearchSelect>
                   </label>
                   <label className="text-sm">
                     Plan
-                    <select
+                    <SearchSelect
                       className={input}
                       value={mapping.planName}
                       onChange={(e) =>
@@ -763,7 +764,7 @@ function SettingsForm({
                             {p}
                           </option>
                         ))}
-                    </select>
+                    </SearchSelect>
                   </label>
                   <label className="text-sm">
                     Override code

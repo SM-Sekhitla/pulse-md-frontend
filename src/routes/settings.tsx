@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { PracticeSettings } from "@/components/practice-settings";
 import { Link } from "@/lib/router-compat";
 import { SignatureTemplate } from "@/components/signature-template";
@@ -205,7 +206,7 @@ function MedicalAidSchemesPanel({
             className="h-9 w-full rounded-md border border-border bg-white pl-9 pr-3 text-[13px] outline-none focus:border-blue"
           />
         </div>
-        <select
+        <SearchSelect
           value={status}
           onChange={(event) => setStatus(event.target.value)}
           className="h-9 rounded-md border border-border bg-white px-3 text-[13px]"
@@ -213,7 +214,7 @@ function MedicalAidSchemesPanel({
           <option value="all">All</option>
           <option value="accepted">Accepted</option>
           <option value="not_accepted">Not accepted</option>
-        </select>
+        </SearchSelect>
       </div>
 
       <div className="mt-4 overflow-hidden rounded-lg border border-border">

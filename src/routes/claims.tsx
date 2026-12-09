@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { useEffect, useState } from "react";
 import { ClaimDraftEditor } from "@/components/claim-draft-editor";
 import { ClaimSubmitPanel } from "@/components/claim-submit";
@@ -179,7 +180,7 @@ export function ClaimsPanel() {
               <label className="sr-only" htmlFor="claim-status">
                 Claim status
               </label>
-              <select
+              <SearchSelect
                 id="claim-status"
                 value={status}
                 onChange={(e) => {
@@ -193,7 +194,7 @@ export function ClaimsPanel() {
                     {label}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
               <ActionButton
                 aria-label="Refresh claims"
                 onClick={async () => {

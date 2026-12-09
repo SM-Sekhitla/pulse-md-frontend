@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -184,18 +185,18 @@ export function InvoicePayments({
           >
             <label className="block text-sm">
               Transaction
-              <select
+              <SearchSelect
                 value={kind}
                 onChange={(e) => setKind(e.target.value)}
                 className="ml-2 rounded border p-2"
               >
                 <option value="payment">Payment received</option>
                 <option value="refund">Refund / correction</option>
-              </select>
+              </SearchSelect>
             </label>
             <label className="block text-sm">
               Payer
-              <select
+              <SearchSelect
                 value={payer}
                 onChange={(e) => setPayer(e.target.value)}
                 className="ml-2 rounded border p-2"
@@ -204,7 +205,7 @@ export function InvoicePayments({
                 {invoice.billingType === "medical_aid" && (
                   <option value="scheme">Medical aid</option>
                 )}
-              </select>
+              </SearchSelect>
             </label>
             <label className="block text-sm">
               Amount (R)
@@ -230,7 +231,7 @@ export function InvoicePayments({
             </label>
             <label className="block text-sm">
               Method
-              <select
+              <SearchSelect
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
                 className="ml-2 rounded border p-2"
@@ -239,7 +240,7 @@ export function InvoicePayments({
                 <option value="cash">Cash</option>
                 <option value="card">Card</option>
                 <option value="medical_aid">Medical aid</option>
-              </select>
+              </SearchSelect>
             </label>
             <label className="block text-sm">
               Reference

@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ActionButton } from "@/components/action-feedback";
@@ -338,7 +339,7 @@ export function ClaimSubmitPanel({ claim, info, canSend, onChanged }: Props) {
           {needsDoctor && (
             <label className="block text-sm">
               Treating doctor
-              <select
+              <SearchSelect
                 className="mt-1 w-full rounded-md border p-2"
                 value={provider}
                 onChange={(e) => setProvider(e.target.value)}
@@ -349,7 +350,7 @@ export function ClaimSubmitPanel({ claim, info, canSend, onChanged }: Props) {
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </label>
           )}
           {error && (

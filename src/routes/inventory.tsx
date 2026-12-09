@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { ActionButton } from "@/components/action-feedback";
 import { createFileRoute } from "@/lib/router-compat";
 import { useEffect, useMemo, useState } from "react";
@@ -14,9 +15,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
 import { toast } from "sonner";
 import { useData } from "@/context/AppDataProvider";
 import { getApiErrorMessage } from "@/utils/api";
@@ -67,10 +65,10 @@ function Inventory() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products or SKU…"
               className="h-9 w-full rounded-md border border-border bg-white pl-9 pr-3 text-[13px] outline-none focus:border-blue" />
           </div>
-          <select value={cat} onChange={(e) => setCat(e.target.value)} className="h-9 rounded-md border border-border bg-white px-3 text-[13px]">
+          <SearchSelect value={cat} onChange={(e) => setCat(e.target.value)} className="h-9 rounded-md border border-border bg-white px-3 text-[13px]">
             <option value="">All categories</option>
             {cats.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
+          </SearchSelect>
           <ActionButton
             onClick={() => setReceiveOpen(true)}
             className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-blue px-3.5 py-1.5 text-[13px] font-medium text-white hover:opacity-90">
@@ -258,16 +256,18 @@ function ReceiveStockDialog({
           {mode === "existing" ? (
             <div>
               <Label>Product</Label>
-              <Select value={itemId} onValueChange={setItemId}>
-                <SelectTrigger><SelectValue placeholder="Select product" /></SelectTrigger>
-                <SelectContent>
-                  {existing.map((i) => (
-                    <SelectItem key={i.id} value={i.id}>
-                      {i.name} <span className="text-muted-foreground">· {i.sku} · stock {i.stock}</span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <SearchSelect
+                value={itemId}
+                onChange={(e) => setItemId(e.target.value)}
+                className="h-9 w-full"
+              >
+                <option value="">Select product</option>
+                {existing.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.name} · {i.sku} · stock {i.stock}
+                  </option>
+                ))}
+              </SearchSelect>
             </div>
           ) : (
             <>
@@ -278,12 +278,13 @@ function ReceiveStockDialog({
                 </div>
                 <div>
                   <Label>Category</Label>
-                  <Select value={category} onValueChange={setCategory}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {INVENTORY_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  <SearchSelect
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="h-9 w-full"
+                  >
+                    {INVENTORY_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </SearchSelect>
                 </div>
                 <div>
                   <Label>SKU (optional)</Label>
@@ -397,26 +398,23 @@ function AdjustStockDialog({
           </div>
           <div>
             <Label>Reason</Label>
-            <Select value={reason} onValueChange={setReason}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
+            <SearchSelect value={reason} onChange={(e) => setReason(e.target.value)} className="h-9 w-full">
                 {action === "remove" ? (
                   <>
-                    <SelectItem value="Dispensed">Dispensed to patient</SelectItem>
-                    <SelectItem value="Used in procedure">Used in procedure</SelectItem>
-                    <SelectItem value="Damaged">Damaged</SelectItem>
-                    <SelectItem value="Expired">Expired / discarded</SelectItem>
-                    <SelectItem value="Other">Other</SelectItem>
+                    <option value="Dispensed">Dispensed to patient</option>
+                    <option value="Used in procedure">Used in procedure</option>
+                    <option value="Damaged">Damaged</option>
+                    <option value="Expired">Expired / discarded</option>
+                    <option value="Other">Other</option>
                   </>
                 ) : (
                   <>
-                    <SelectItem value="Returned">Returned</SelectItem>
-                    <SelectItem value="Stocktake correction">Stocktake correction</SelectItem>
-                    <SelectItem value="Other">Other</SelectItem>
+                    <option value="Returned">Returned</option>
+                    <option value="Stocktake correction">Stocktake correction</option>
+                    <option value="Other">Other</option>
                   </>
                 )}
-              </SelectContent>
-            </Select>
+            </SearchSelect>
           </div>
           <div className="rounded-md bg-surface px-3 py-2 text-[13px] text-muted-foreground">
             New stock will be:{" "}

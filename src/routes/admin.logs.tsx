@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -374,7 +375,7 @@ function SystemLogs() {
                       onChange={(e) => setSearch(e.target.value)}
                       className="min-w-[180px] flex-1 rounded-md border p-2"
                     />
-                    <select
+                    <SearchSelect
                       aria-label="Preview line limit"
                       value={lines}
                       onChange={(e) => setLines(Number(e.target.value))}
@@ -385,7 +386,7 @@ function SystemLogs() {
                           Last {v} lines
                         </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                     <label className="flex items-center gap-2">
                       <input
                         type="checkbox"

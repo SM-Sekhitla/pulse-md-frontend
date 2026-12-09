@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import API from "@/utils/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { ActionButton } from "@/components/action-feedback";
@@ -358,7 +359,7 @@ function AvailabilityPage() {
                 </Field>
 
                 <Field label="Slot duration">
-                  <select
+                  <SearchSelect
                     value={av.slotMinutes}
                     onChange={(e) =>
                       setAv((s) => ({
@@ -373,7 +374,7 @@ function AvailabilityPage() {
                         {n} minutes
                       </option>
                     ))}
-                  </select>
+                  </SearchSelect>
                 </Field>
 
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">

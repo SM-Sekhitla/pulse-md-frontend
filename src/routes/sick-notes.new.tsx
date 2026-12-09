@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { useSignaturePin } from "@/components/signature-pin";
 import { SearchableSelect } from "@/components/searchable-select";
 import { ICD10_CODES } from "@/lib/medical-aid";
@@ -169,7 +170,7 @@ export function NewSickNote({
                 onChange={(e) => setSearch(e.target.value)}
                 className="block w-full rounded-md border border-border bg-white px-3 py-2 text-[13px] outline-none focus:border-blue"
               />
-              <select
+              <SearchSelect
                 disabled={!!fixedPatientId}
                 value={patientId}
                 onChange={(e) => {
@@ -184,7 +185,7 @@ export function NewSickNote({
                     {p.lastName}, {p.firstName} · {p.medicalAid}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
               {selectedPatient && (
                 <div className="mt-2 rounded-md border border-border bg-surface px-3 py-1.5 text-[12px] text-muted-foreground">
                   Selected:{" "}
@@ -201,7 +202,7 @@ export function NewSickNote({
                 icon={<Stethoscope className="h-4 w-4" />}
                 title="Link to appointment (optional)"
               >
-                <select
+                <SearchSelect
                   disabled={!!fixedAppointmentId}
                   value={appointmentId}
                   onChange={(e) => setAppointmentId(e.target.value)}
@@ -214,7 +215,7 @@ export function NewSickNote({
                       {a.type} · {a.reason}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </Section>
             )}
 

@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { downloadCsv } from "@/lib/csv";
 import { matchesPatient } from "@/lib/patient-search";
 import { ActionButton } from "@/components/action-feedback";
@@ -95,7 +96,7 @@ function PatientsList() {
               className="h-9 w-full rounded-md border border-border bg-white pl-9 pr-3 text-[13px] outline-none focus:border-blue"
             />
           </div>
-          <select
+          <SearchSelect
             value={scheme}
             onChange={(e) => setScheme(e.target.value)}
             className="h-9 rounded-md border border-border bg-white px-3 text-[13px] focus:border-blue"
@@ -106,7 +107,7 @@ function PatientsList() {
                 {s}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </div>
 
         <div className="overflow-x-auto">

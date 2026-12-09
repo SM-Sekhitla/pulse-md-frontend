@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/ui/search-select";
 import { medicationValidationError } from "@/lib/document-validation";
 import { useSignaturePin } from "@/components/signature-pin";
 import { SearchableSelect } from "@/components/searchable-select";
@@ -201,7 +202,7 @@ export function NewPrescription({
                 onChange={(e) => setSearch(e.target.value)}
                 className="block w-full rounded-md border border-border bg-white px-3 py-2 text-[13px] outline-none focus:border-blue"
               />
-              <select
+              <SearchSelect
                 disabled={!!fixedPatientId}
                 value={patientId}
                 onChange={(e) => {
@@ -216,7 +217,7 @@ export function NewPrescription({
                     {p.lastName}, {p.firstName} · {p.medicalAid}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
               {selectedPatient && (
                 <div className="mt-2 rounded-md border border-border bg-surface px-3 py-1.5 text-[12px] text-muted-foreground">
                   Selected:{" "}
@@ -238,7 +239,7 @@ export function NewPrescription({
                 icon={<Stethoscope className="h-4 w-4" />}
                 title="Link to appointment (optional)"
               >
-                <select
+                <SearchSelect
                   disabled={!!fixedAppointmentId}
                   value={appointmentId}
                   onChange={(e) => setAppointmentId(e.target.value)}
@@ -251,7 +252,7 @@ export function NewPrescription({
                       {a.type} · {a.reason}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </Section>
             )}
 
@@ -278,7 +279,7 @@ export function NewPrescription({
                 />
               </Section>
               <Section title="Valid for (days)">
-                <select
+                <SearchSelect
                   value={validDays}
                   onChange={(e) => setValidDays(parseInt(e.target.value))}
                   className="block w-full rounded-md border border-border bg-white px-3 py-2 text-[13px] outline-none focus:border-blue"
@@ -288,7 +289,7 @@ export function NewPrescription({
                       {d} days
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </Section>
             </div>
 
