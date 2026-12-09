@@ -15,9 +15,11 @@ export type LogEntry = {
   message: string;
 };
 
-// Backend format: "[2026-11-21 16:29:17] [INFO] [auth] [request-id] [actor=u1 tenant=t1] message"
+// Backend format: "[2026-11-21T16:29:17.482Z] [INFO] [auth] [request-id] [actor=u1 tenant=t1] message"
+// The time is UTC. Lines written before the change are "[2026-11-21 16:29:17]" with no zone
+// (also UTC on the servers), so both are accepted.
 const LINE =
-  /^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\] \[(DEBUG|INFO|WARNING|ERROR|CRITICAL)\] \[([^\]]*)\] \[([^\]]*)\](?: \[((?:\w+=\S* ?)+)\])? ?(.*)$/;
+  /^\[(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?)\] \[(DEBUG|INFO|WARNING|ERROR|CRITICAL)\] \[([^\]]*)\] \[([^\]]*)\](?: \[((?:\w+=\S* ?)+)\])? ?(.*)$/;
 
 export const LEVELS: LogLevel[] = ["CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"];
 
