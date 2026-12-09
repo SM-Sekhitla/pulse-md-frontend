@@ -50,7 +50,16 @@ const display = (value: string | boolean | undefined) =>
         : "No"
       : value;
 
+type SearchBy = "member" | "id";
+
 export function MembershipLookup(props: Props) {
+  // Kept outside the keyed session so typing a member number does not reset them.
+  const [searchBy, setSearchBy] = useState<SearchBy>("member");
+  const [idNumber, setIdNumber] = useState(
+    /^[0-9]{13}$/.test(props.current.idNumber ?? "")
+      ? (props.current.idNumber as string)
+      : "",
+  );
   return (
     <LookupSession
       key={JSON.stringify([
@@ -58,8 +67,13 @@ export function MembershipLookup(props: Props) {
         props.schemeId,
         props.planName,
         props.memberNumber,
+        searchBy,
       ])}
       {...props}
+      searchBy={searchBy}
+      onSearchBy={setSearchBy}
+      idNumber={idNumber}
+      onIdNumber={setIdNumber}
     />
   );
 }
@@ -71,7 +85,16 @@ function LookupSession({
   patientId,
   current,
   onApply,
-}: Props) {
+  searchBy,
+  onSearchBy,
+  idNumber,
+  onIdNumber,
+}: Props & {
+  searchBy: SearchBy;
+  onSearchBy: (value: SearchBy) => void;
+  idNumber: string;
+  onIdNumber: (value: string) => void;
+}) {
   const alive = useRef(true);
   const selectionVersion = useRef(0);
   const latestCurrent = useRef("");
@@ -124,8 +147,9 @@ function LookupSession({
       </div>
       <p className="text-xs text-muted-foreground">
         Find members and dependants using the selected scheme and membership
-        number. Review returned details before applying them. A membership match
-        does not confirm available benefits.
+        number, or by South African ID number (searches all schemes). Review
+        returned details before applying them. A membership match does not
+        confirm available benefits.
       </p>
       {status.isPending ? (
         <p role="status" className="text-sm">
@@ -138,6 +162,44 @@ function LookupSession({
         </p>
       ) : (
         <>
+          <div className="flex flex-wrap items-center gap-4 text-sm">
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="membership-search-by"
+                checked={searchBy === "member"}
+                onChange={() => onSearchBy("member")}
+              />
+              Member number
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="membership-search-by"
+                checked={searchBy === "id"}
+                onChange={() => onSearchBy("id")}
+              />
+              ID number
+            </label>
+          </div>
+          {searchBy === "id" && (
+            <label className="block text-sm">
+              ID number (13 digits)
+              <input
+                inputMode="numeric"
+                maxLength={13}
+                value={idNumber}
+                onChange={(e) =>
+                  onIdNumber(e.target.value.replace(/[^0-9]/g, ""))
+                }
+                className="mt-1 block w-full rounded-md border border-border bg-white p-2"
+              />
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Medilink searches every scheme and returns the most recent
+                membership. Confirm the scheme before saving.
+              </span>
+            </label>
+          )}
           <label className="flex items-start gap-2 text-sm">
             <input
               type="checkbox"
@@ -153,9 +215,11 @@ function LookupSession({
             className="gp-button border"
             disabled={
               !authorized ||
-              !schemeId ||
-              !memberNumber.trim() ||
-              memberNumber.trim().length > 50
+              (searchBy === "id"
+                ? !/^[0-9]{13}$/.test(idNumber)
+                : !schemeId ||
+                  !memberNumber.trim() ||
+                  memberNumber.trim().length > 50)
             }
             onClick={async () => {
               setError("");
@@ -163,13 +227,17 @@ function LookupSession({
               setSelected(null);
               setApplied(false);
               try {
-                const response = await membershipService.query({
-                  schemeId,
-                  planName,
-                  memberNumber: memberNumber.trim(),
-                  patientId,
-                  authorized: true,
-                });
+                const response = await membershipService.query(
+                  searchBy === "id"
+                    ? { idNumber, patientId, authorized: true }
+                    : {
+                        schemeId,
+                        planName,
+                        memberNumber: memberNumber.trim(),
+                        patientId,
+                        authorized: true,
+                      },
+                );
                 if (!alive.current) return;
                 setResult(response);
               } catch (failure: any) {

@@ -53,9 +53,11 @@ export const membershipService = {
       })
     ).data,
   query: async (values: {
-    schemeId: string;
-    planName: string;
-    memberNumber: string;
+    schemeId?: string;
+    planName?: string;
+    memberNumber?: string;
+    /** South African ID number. Searches every scheme, so no scheme is sent. */
+    idNumber?: string;
     patientId?: string;
     authorized: true;
   }) =>
