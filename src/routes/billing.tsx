@@ -305,9 +305,7 @@ function NewInvoiceModal({
     queryKey: ["medical-aid-schemes"],
     queryFn: getMedicalAidSchemes,
   });
-  const schemes = allSchemes.filter(
-    (scheme) => scheme.isActive && scheme.acceptedByPractice,
-  );
+  const schemes = allSchemes.filter((scheme) => scheme.isActive);
   const [patientId, setPatientId] = useState(
     initialPatientId &&
       patients.some((patient) => patient.id === initialPatientId)

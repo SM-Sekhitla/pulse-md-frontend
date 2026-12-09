@@ -8,7 +8,7 @@ export async function getMedicalAidSchemes(): Promise<MedicalAidScheme[]> {
 
 export async function updateMedicalAidScheme(
   id: string,
-  data: Partial<Pick<MedicalAidScheme, "acceptedByPractice" | "isActive" | "plans">>,
+  data: Partial<Pick<MedicalAidScheme, "plans">>,
 ): Promise<MedicalAidScheme> {
   const res = await API.patch(`/medical-aid-schemes/${id}`, data);
   return res.data;

@@ -113,18 +113,6 @@ function Settings() {
             {tab === "Medical aid schemes" && (
               <MedicalAidSchemesPanel
                 schemes={schemes}
-                onToggle={async (scheme) => {
-                  const next = !scheme.acceptedByPractice;
-                  await updateMedicalAidScheme(scheme.id, {
-                    acceptedByPractice: next,
-                  });
-                  refreshSchemes();
-                  toast.success(
-                    next
-                      ? "Scheme accepted by your practice."
-                      : "Scheme hidden from patient portal and new invoice dropdown. Existing patient records are not affected.",
-                  );
-                }}
                 onManagePlans={setEditingScheme}
               />
             )}
@@ -146,11 +134,9 @@ function Settings() {
 
 function MedicalAidSchemesPanel({
   schemes,
-  onToggle,
   onManagePlans,
 }: {
   schemes: MedicalAidScheme[];
-  onToggle: (scheme: MedicalAidScheme) => void;
   onManagePlans: (scheme: MedicalAidScheme) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -166,15 +152,14 @@ function MedicalAidSchemesPanel({
         scheme.administrator.toLowerCase().includes(needle);
       const matchesStatus =
         status === "all" ||
-        (status === "accepted" && scheme.acceptedByPractice) ||
-        (status === "not_accepted" && !scheme.acceptedByPractice);
+        (status === "no_check" && scheme.patientQuery === false) ||
+        (status === "with_check" && scheme.patientQuery !== false);
       return matchesQuery && matchesStatus;
     });
   }, [query, schemes, status]);
 
-  const accepted = schemes.filter((scheme) => scheme.acceptedByPractice).length;
   const noMembershipCheck = schemes.filter(
-    (scheme) => scheme.acceptedByPractice && scheme.patientQuery === false,
+    (scheme) => scheme.patientQuery === false,
   ).length;
 
   return (
@@ -184,15 +169,14 @@ function MedicalAidSchemesPanel({
           Medical aid schemes
         </h3>
         <p className="mt-1 max-w-2xl text-[13px] text-muted-foreground">
-          Configure which medical aid schemes your practice accepts. These
-          appear on patient registration, the public booking portal, and all
-          invoices.
+          Every practice can use every scheme on Medilink's Scheme List. They
+          appear on patient registration, the public booking portal and all
+          invoices. Plans are optional and can be added per scheme.
         </p>
       </div>
 
-      <div className="mt-5 grid gap-3 md:grid-cols-3">
+      <div className="mt-5 grid gap-3 md:grid-cols-2">
         <Metric label="Total schemes" value={schemes.length} />
-        <Metric label="Accepted by your practice" value={accepted} />
         <Metric label="No membership check" value={noMembershipCheck} />
       </div>
 
@@ -212,8 +196,8 @@ function MedicalAidSchemesPanel({
           className="h-9 rounded-md border border-border bg-white px-3 text-[13px]"
         >
           <option value="all">All</option>
-          <option value="accepted">Accepted</option>
-          <option value="not_accepted">Not accepted</option>
+          <option value="with_check">Membership check available</option>
+          <option value="no_check">No membership check</option>
         </SearchSelect>
       </div>
 
@@ -222,7 +206,6 @@ function MedicalAidSchemesPanel({
           <thead className="bg-surface text-left">
             <tr>
               {[
-                "",
                 "Scheme name",
                 "Medilink code",
                 "Administrator",
@@ -240,18 +223,6 @@ function MedicalAidSchemesPanel({
           <tbody>
             {filtered.map((scheme) => (
               <tr key={scheme.id} className="border-t border-border">
-                <td className="w-16 px-4 py-3">
-                  <ActionButton
-                    type="button"
-                    onClick={() => onToggle(scheme)}
-                    className={`relative h-5 w-9 rounded-full transition-colors ${scheme.acceptedByPractice ? "bg-blue" : "bg-muted"}`}
-                    aria-label={`${scheme.acceptedByPractice ? "Disable" : "Enable"} ${scheme.name}`}
-                  >
-                    <span
-                      className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${scheme.acceptedByPractice ? "left-4" : "left-0.5"}`}
-                    />
-                  </ActionButton>
-                </td>
                 <td className="px-4 py-3 text-[14px] font-medium text-navy">
                   {scheme.name}
                 </td>

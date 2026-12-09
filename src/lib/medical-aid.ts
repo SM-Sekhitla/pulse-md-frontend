@@ -8,7 +8,6 @@ export interface MedicalAidScheme {
   type?: MedicalAidSchemeType | null;
   administrator: string;
   isActive: boolean;
-  acceptedByPractice: boolean;
   plans: string[];
   /** Medilink Option code from the Scheme List. Absent for practice-created schemes and public lists. */
   medilinkCode?: string | null;

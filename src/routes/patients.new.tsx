@@ -40,10 +40,7 @@ function NewPatient() {
     "private",
   );
   const schemes = useMemo(
-    () =>
-      allSchemes.filter(
-        (scheme) => scheme.isActive && scheme.acceptedByPractice,
-      ),
+    () => allSchemes.filter((scheme) => scheme.isActive),
     [allSchemes],
   );
   const [schemeId, setSchemeId] = useState(schemes[0]?.id ?? "");

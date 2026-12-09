@@ -32,6 +32,11 @@ export function PatientEditor({
   const { user } = useAuth();
   const clinical = ["owner", "doctor"].includes(user?.role || "");
   const [form, setForm] = useState({ ...p, dob: p.dob.slice(0, 10) });
+  // The stored scheme id points at a scheme that is gone or switched off.
+  const schemeStale =
+    schemes.length > 0 &&
+    !!form.medicalAidSchemeId &&
+    !schemes.some((s) => s.id === form.medicalAidSchemeId && s.isActive);
   const [allergies, setAllergies] = useState(p.allergies.join("\n"));
   const [chronic, setChronic] = useState(p.chronic.join("\n"));
   const [vaccinations, setVaccinations] = useState(p.vaccinations.join("\n"));
@@ -176,7 +181,7 @@ export function PatientEditor({
               <label className="text-sm">
                 Medical aid scheme
                 <SearchSelect
-                  value={form.medicalAidSchemeId || ""}
+                  value={schemeStale ? "" : form.medicalAidSchemeId || ""}
                   required
                   onChange={(e) => {
                     const scheme = schemes.find((s) => s.id === e.target.value);
@@ -188,22 +193,25 @@ export function PatientEditor({
                   }}
                   className="mt-1 block w-full rounded border p-2"
                 >
-                  <option value={form.medicalAidSchemeId || ""}>
-                    {form.medicalAid || "Select scheme"}
+                  <option value="">
+                    {schemeStale
+                      ? `Choose scheme again (was: ${form.medicalAid || "unknown"})`
+                      : "Select scheme"}
                   </option>
                   {schemes
-                    .filter(
-                      (s) =>
-                        s.isActive &&
-                        s.acceptedByPractice &&
-                        s.id !== form.medicalAidSchemeId,
-                    )
+                    .filter((s) => s.isActive)
                     .map((s) => (
                       <option value={s.id} key={s.id}>
                         {s.name}
                       </option>
                     ))}
                 </SearchSelect>
+                {schemeStale && (
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    This scheme is no longer on the Medilink list. Pick the
+                    current scheme to run membership checks and claims.
+                  </span>
+                )}
               </label>
               {(
                 [
@@ -236,7 +244,7 @@ export function PatientEditor({
           {form.billingType === "medical_aid" && (
             <MembershipLookup
               patientId={p.id}
-              schemeId={form.medicalAidSchemeId || ""}
+              schemeId={schemeStale ? "" : form.medicalAidSchemeId || ""}
               planName={form.medicalAidPlan || ""}
               memberNumber={form.medicalAidNumber || ""}
               current={{
