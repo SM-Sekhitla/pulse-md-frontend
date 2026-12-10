@@ -1,3 +1,10 @@
+## [1.4.3](https://github.com/SM-Sekhitla/pulse-md-frontend/compare/v1.4.2...v1.4.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* scheme auto-fill ([5e2dd01](https://github.com/SM-Sekhitla/pulse-md-frontend/commit/5e2dd01da1b19a43230189b0da7ddbff9d3909f5))
+
 ## [1.4.2](https://github.com/SM-Sekhitla/pulse-md-frontend/compare/v1.4.1...v1.4.2) (2026-12-09)
 
 
