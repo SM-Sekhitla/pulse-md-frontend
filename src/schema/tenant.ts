@@ -95,6 +95,7 @@ export const tenantSchema = z
 
     hpcsa: nullableString,
     bhf: nullableString,
+    bhfDiscipline: nullableString,
     vat: nullableString,
     companyProfile: nullableString,
     logoName: nullableString,
@@ -186,6 +187,7 @@ export const tenantUpdateSchema = z.object({
     .string()
     .regex(/^[0-9]{7}$/, "BHF number must contain exactly 7 digits")
     .optional(),
+  bhfDiscipline: nullableString,
   vat: nullableString,
   companyProfile: nullableString,
   logoName: nullableString,
@@ -232,6 +234,7 @@ export const tenantOutSchema = z.preprocess(
 
       hpcsa: nullableString,
       bhf: nullableString,
+      bhfDiscipline: nullableString,
       vat: nullableString,
       companyProfile: nullableString,
       logoName: nullableString,

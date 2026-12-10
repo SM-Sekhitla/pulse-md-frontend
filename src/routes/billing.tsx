@@ -11,7 +11,9 @@ import { format, parseISO, addDays } from "date-fns";
 import { Info, Plus, Printer, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { useData } from "@/context/AppDataProvider";
-import { TARIFF_CODES, type Icd10Code } from "@/lib/medical-aid";
+import type { Icd10Code } from "@/lib/medical-aid";
+import { TariffPicker } from "@/components/tariff-picker";
+import { usePracticeSpecialty } from "@/services/tariff";
 import { icdCodesUsed, suggestIcdCodes } from "@/lib/icd-suggestions";
 import {
   icd10Service,
@@ -375,14 +377,20 @@ function NewInvoiceModal({
       ),
     [invoiceData.invoices, validUsedIcd.data, icdCodes],
   );
-  const icdSearch = useIcd10Search(icdQuery, { limit: 8 });
-  const [tariffs, setTariffs] = useState([
-    { ...TARIFF_CODES[1], quantity: 1, amount: TARIFF_CODES[1].rate },
-  ]);
+  const practiceSpecialty = usePracticeSpecialty();
+  const icdSearch = useIcd10Search(icdQuery, {
+    limit: 8,
+    specialty: practiceSpecialty,
+  });
+  const [tariffs, setTariffs] = useState<TariffLine[]>([]);
+  const [privateAmount, setPrivateAmount] = useState("");
   const [vatEnabled, setVatEnabled] = useState(false);
   const [schemePercent, setSchemePercent] = useState(90);
 
-  const subtotal = tariffs.reduce((sum, item) => sum + item.amount, 0);
+  const subtotal =
+    billingType === "medical_aid"
+      ? tariffs.reduce((sum, item) => sum + item.amount, 0)
+      : Number(privateAmount) || 0;
   const vat = vatEnabled && billingType !== "medical_aid" ? subtotal * 0.15 : 0;
   const total = Math.round((subtotal + vat) * 100) / 100;
   const estimatedSchemePays =
@@ -434,6 +442,11 @@ function NewInvoiceModal({
       (!selectedScheme || !memberNumber.trim())
     )
       return toast.error("Scheme and member number are required");
+    if (billingType === "medical_aid" && tariffs.length === 0)
+      return toast.error("Add at least one tariff code");
+    if (billingType === "medical_aid" && tariffs.some((t) => !(t.rate > 0)))
+      return toast.error("Enter a rate for every tariff code");
+    if (!(total > 0)) return toast.error("Enter an amount above zero");
 
     const today = new Date();
     const invoiceNumber = `PM-${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, "0")}-${rid("").slice(0, 4).toUpperCase()}`;
@@ -691,10 +704,17 @@ function NewInvoiceModal({
           />
         ) : (
           <div className="rounded-lg border border-border bg-surface p-4">
-            <Label>Private invoice line items</Label>
-            <p className="mt-1 text-[12.5px] text-muted-foreground">
-              Private invoices use the standard consultation line item.
-            </p>
+            <Label>Amount (R)*</Label>
+            <input
+              type="number"
+              min={0}
+              step="0.01"
+              value={privateAmount}
+              onChange={(event) => setPrivateAmount(event.target.value)}
+              placeholder="Consultation fee"
+              aria-label="Private invoice amount"
+              className={`${inputClass} mt-1 max-w-xs`}
+            />
           </div>
         )}
 
@@ -754,6 +774,14 @@ function NewInvoiceModal({
   );
 }
 
+type TariffLine = {
+  code: string;
+  description: string;
+  rate: number;
+  quantity: number;
+  amount: number;
+};
+
 function TariffEditor({
   tariffs,
   onChange,
@@ -762,22 +790,8 @@ function TariffEditor({
   vatAllowed = true,
 }: {
   vatAllowed?: boolean;
-  tariffs: Array<{
-    code: string;
-    description: string;
-    rate: number;
-    quantity: number;
-    amount: number;
-  }>;
-  onChange: (
-    tariffs: Array<{
-      code: string;
-      description: string;
-      rate: number;
-      quantity: number;
-      amount: number;
-    }>,
-  ) => void;
+  tariffs: TariffLine[];
+  onChange: (tariffs: TariffLine[]) => void;
   vatEnabled: boolean;
   onVatChange: (enabled: boolean) => void;
 }) {
@@ -832,23 +846,8 @@ function TariffEditor({
                 key={`${row.code}-${index}`}
                 className="border-t border-border"
               >
-                <td className="px-3 py-2">
-                  <SearchSelect
-                    value={row.code}
-                    onChange={(event) => {
-                      const selected = TARIFF_CODES.find(
-                        (item) => item.code === event.target.value,
-                      )!;
-                      updateRow(index, { ...selected, quantity: row.quantity });
-                    }}
-                    className={inputClass}
-                  >
-                    {TARIFF_CODES.map((item) => (
-                      <option key={item.code} value={item.code}>
-                        {item.code}
-                      </option>
-                    ))}
-                  </SearchSelect>
+                <td className="px-3 py-2 font-mono font-semibold text-navy">
+                  {row.code}
                 </td>
                 <td className="px-3 py-2 text-navy">{row.description}</td>
                 <td className="px-3 py-2">
@@ -866,11 +865,13 @@ function TariffEditor({
                   <input
                     type="number"
                     min={0}
+                    step="0.01"
                     value={row.rate}
+                    aria-label={`Rate for ${row.code}`}
                     onChange={(event) =>
                       updateRow(index, { rate: Number(event.target.value) })
                     }
-                    className={inputClass}
+                    className={`${inputClass} ${row.rate > 0 ? "" : "border-amber-500"}`}
                   />
                 </td>
                 <td className="px-3 py-2 font-semibold text-navy">
@@ -895,18 +896,34 @@ function TariffEditor({
           </tbody>
         </table>
       </div>
-      <ActionButton
-        type="button"
-        onClick={() =>
+      {tariffs.length === 0 && (
+        <p className="mt-2 text-[12.5px] text-muted-foreground">
+          No tariff codes yet. Add the codes for this consultation.
+        </p>
+      )}
+      {tariffs.some((row) => !(row.rate > 0)) && (
+        <p className="mt-2 text-[12.5px] text-amber-800">
+          Enter a rate for codes without one. Set your practice&apos;s usual
+          rates under Settings so they fill in automatically.
+        </p>
+      )}
+      <TariffPicker
+        className="mt-3"
+        label={tariffs.length ? "Add another code" : "Add tariff code"}
+        exclude={tariffs.map((row) => row.code)}
+        onSelect={(entry) =>
           onChange([
             ...tariffs,
-            { ...TARIFF_CODES[0], quantity: 1, amount: TARIFF_CODES[0].rate },
+            {
+              code: entry.code,
+              description: entry.description,
+              rate: entry.rate ?? 0,
+              quantity: 1,
+              amount: entry.rate ?? 0,
+            },
           ])
         }
-        className="mt-3 rounded-md border border-border bg-white px-3 py-1.5 text-[12.5px] font-medium text-navy hover:bg-surface"
-      >
-        Add another code
-      </ActionButton>
+      />
       <div className="mt-4 flex flex-col items-end gap-1 text-[13px]">
         {vatAllowed ? (
           <label className="mb-1 flex items-center gap-2 text-muted-foreground">

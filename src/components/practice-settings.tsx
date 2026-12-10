@@ -4,6 +4,8 @@ import { ActionButton, ActionForm } from "@/components/action-feedback";
 import API from "@/utils/api";
 import { toast } from "sonner";
 import type { TenantOut } from "@/types/tenant";
+import { SearchSelect } from "@/components/ui/search-select";
+import { useDisciplines } from "@/services/tariff";
 export function PracticeSettings({
   tenant,
   hoursOnly = false,
@@ -21,6 +23,8 @@ export function PracticeSettings({
     vat: tenant.vat || "",
     companyProfile: tenant.companyProfile || "",
   });
+  const [discipline, setDiscipline] = useState(tenant.bhfDiscipline || "");
+  const disciplines = useDisciplines();
   const [hours, setHours] = useState(
     tenant.workingHours?.length === 7
       ? tenant.workingHours
@@ -52,7 +56,9 @@ export function PracticeSettings({
           throw new Error("Closing time must be after opening time.");
         await API.patch(
           `/tenants/${tenant.id}/profile`,
-          hoursOnly ? { workingHours: hours } : form,
+          hoursOnly
+            ? { workingHours: hours }
+            : { ...form, bhfDiscipline: discipline || null },
         );
         await cache.invalidateQueries({ queryKey: ["tenants"] });
         toast.success("Practice settings saved.");
@@ -122,6 +128,28 @@ export function PracticeSettings({
               />
             </label>
           ))}
+          <label className="text-sm sm:col-span-2">
+            BHF discipline (practice type)
+            <SearchSelect
+              value={discipline}
+              onChange={(e) => setDiscipline(e.target.value)}
+              aria-label="BHF discipline"
+              searchPlaceholder="Search disciplines..."
+              className="mt-1 block w-full rounded-md border p-2"
+            >
+              <option value="">Not set</option>
+              {(disciplines.data ?? []).map((d) => (
+                <option key={d.code} value={d.code}>
+                  {d.code} {d.description}
+                </option>
+              ))}
+            </SearchSelect>
+            <span className="mt-1 block text-[12px] text-muted-foreground">
+              As registered with the BHF, for example 014 General Medical
+              Practice. Diagnosis and tariff searches show this specialty's
+              codes first.
+            </span>
+          </label>
         </div>
       )}
       <ActionButton type="submit" className="gp-button gp-button-yellow">

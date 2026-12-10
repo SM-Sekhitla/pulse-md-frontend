@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/command";
 import { ActionButton } from "@/components/action-feedback";
 import { useIcd10Search, type Icd10Entry } from "@/services/icd10";
+import { usePracticeSpecialty } from "@/services/tariff";
 
 /**
  * Search the South African ICD-10 list (MIT) on the server and pick one code.
@@ -41,7 +42,9 @@ export function Icd10Picker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState<Icd10Entry | null>(null);
-  const { items, isLoading, isError } = useIcd10Search(query);
+  // Codes in the practice's specialty (from its BHF discipline) come first.
+  const specialty = usePracticeSpecialty();
+  const { items, isLoading, isError } = useIcd10Search(query, { specialty });
   const results = items.filter((item) => !exclude.includes(item.code));
   const current = chosen?.code === value ? chosen : null;
 

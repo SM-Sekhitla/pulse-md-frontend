@@ -16,6 +16,7 @@ import {
 } from "@/lib/medical-aid-api";
 import type { MedicalAidScheme } from "@/lib/medical-aid";
 import { useCurrentTenant } from "@/hooks/use-current-tenant";
+import { TariffRatesPanel } from "@/components/tariff-rates";
 
 export const Route = createFileRoute("/settings")({ component: Settings });
 
@@ -24,6 +25,7 @@ const TABS = [
   "Signature",
   "Working hours",
   "Medical aid schemes",
+  "Tariff rates",
   "Security",
   "Data & support",
 ] as const;
@@ -109,6 +111,11 @@ function Settings() {
                   ordinary support message.
                 </p>
               </div>
+            )}
+            {tab === "Tariff rates" && (
+              <TariffRatesPanel
+                canEdit={["owner", "manager"].includes(user?.role || "")}
+              />
             )}
             {tab === "Medical aid schemes" && (
               <MedicalAidSchemesPanel
