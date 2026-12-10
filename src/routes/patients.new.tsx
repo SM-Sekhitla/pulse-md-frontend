@@ -88,6 +88,9 @@ function NewPatient() {
     if (values.dependantCode !== undefined)
       setDependantCode(values.dependantCode);
     if (values.isMainMember !== undefined) setIsMainMember(values.isMainMember);
+    // A dependant with no relationship returned must not stay "self".
+    if (values.isMainMember === false && !values.relationshipToMain)
+      setRelationshipToMain((r) => (r === "self" ? "other" : r));
     if (values.mainMemberName !== undefined)
       setMainMemberName(values.mainMemberName);
     if (values.mainMemberNumber !== undefined)

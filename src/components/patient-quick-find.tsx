@@ -68,7 +68,12 @@ export function PatientQuickFind({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<MembershipResult | null>(null);
-  const [filled, setFilled] = useState<string | null>(null);
+  const [filled, setFilled] = useState<{
+    name: string;
+    schemeFound: boolean;
+    dependant: boolean;
+    relationKnown: boolean;
+  } | null>(null);
 
   const byId = searchBy === "id";
   const ready =
@@ -96,7 +101,12 @@ export function PatientQuickFind({
         fields,
       );
       onFill(reviewed.values, reviewed.lookupId, byId);
-      setFilled(row.name);
+      setFilled({
+        name: row.name,
+        schemeFound: Boolean(reviewed.values.medicalAidSchemeId),
+        dependant: reviewed.values.isMainMember === false,
+        relationKnown: Boolean(reviewed.values.relationshipToMain),
+      });
       document
         .getElementById("patient-consent")
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -250,9 +260,16 @@ export function PatientQuickFind({
       )}
       {filled && (
         <p className="flex items-center gap-2 text-[13px] text-green-800">
-          <CheckCircle2 size={16} /> Filled in {filled}'s details.
-          {byId ? " Choose their scheme below," : ""} Check the form, give
-          POPIA consent and save.
+          <CheckCircle2 size={16} className="shrink-0" />
+          <span>
+            Filled in {filled.name}'s details
+            {filled.dependant ? " as a dependant" : " as the main member"}.
+            {!filled.schemeFound && " The scheme was not returned, so choose it below."}
+            {filled.dependant &&
+              !filled.relationKnown &&
+              " Confirm their relationship to the main member."}{" "}
+            Check the form, give POPIA consent and save.
+          </span>
         </p>
       )}
       {result && !filled && (
