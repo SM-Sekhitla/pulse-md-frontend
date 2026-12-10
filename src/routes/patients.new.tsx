@@ -1,10 +1,11 @@
 import { SearchSelect } from "@/components/ui/search-select";
-import { MembershipLookup } from "@/components/membership-lookup";
+import { PatientQuickFind } from "@/components/patient-quick-find";
+import type { MembershipValues } from "@/services/membership";
 import { membershipService } from "@/services/membership";
 import { toast } from "sonner";
 import { ActionButton, ActionForm } from "@/components/action-feedback";
 import { createFileRoute, Link, useNavigate } from "@/lib/router-compat";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { ArrowLeft, Banknote, CreditCard } from "lucide-react";
 import { useData } from "@/context/AppDataProvider";
@@ -43,7 +44,7 @@ function NewPatient() {
     () => allSchemes.filter((scheme) => scheme.isActive),
     [allSchemes],
   );
-  const [schemeId, setSchemeId] = useState(schemes[0]?.id ?? "");
+  const [schemeId, setSchemeId] = useState("");
   const [planName, setPlanName] = useState("");
   const [customPlanName, setCustomPlanName] = useState("");
   const [memberNo, setMemberNo] = useState("");
@@ -60,13 +61,58 @@ function NewPatient() {
 
   const selectedScheme = schemes.find((scheme) => scheme.id === schemeId);
   const availablePlans = selectedScheme?.plans ?? [];
-  const selectedPlan = planName === "__other" ? customPlanName : planName;
+  // With no configured plans the plan is typed into customPlanName.
+  const selectedPlan =
+    availablePlans.length === 0 || planName === "__other"
+      ? customPlanName
+      : planName;
 
-  useEffect(() => {
-    if (!schemeId && schemes[0]) {
-      setSchemeId(schemes[0].id);
+  /** Fill the form from a reviewed membership match. Nothing is saved yet. */
+  const applyMembership = (
+    values: MembershipValues,
+    lookupId: string,
+    byId = false,
+  ) => {
+    setBillingType("medical_aid");
+    if (values.medicalAidSchemeId) setSchemeId(values.medicalAidSchemeId);
+    else if (byId) setSchemeId(""); // an ID match does not say which scheme
+    if (values.firstName !== undefined) setFirstName(values.firstName);
+    if (values.lastName !== undefined) setLastName(values.lastName);
+    if (values.dob !== undefined) setDob(values.dob);
+    if (values.gender === "M" || values.gender === "F") setGender(values.gender);
+    if (values.idNumber !== undefined) setIdNumber(values.idNumber);
+    if (values.phone !== undefined) setPhone(values.phone);
+    if (values.address !== undefined) setAddress(values.address);
+    if (values.medicalAidNumber !== undefined)
+      setMemberNo(values.medicalAidNumber);
+    if (values.dependantCode !== undefined)
+      setDependantCode(values.dependantCode);
+    if (values.isMainMember !== undefined) setIsMainMember(values.isMainMember);
+    if (values.mainMemberName !== undefined)
+      setMainMemberName(values.mainMemberName);
+    if (values.mainMemberNumber !== undefined)
+      setMainMemberNumber(values.mainMemberNumber);
+    if (
+      values.relationshipToMain &&
+      ["self", "spouse", "child", "parent", "other"].includes(
+        values.relationshipToMain,
+      )
+    )
+      setRelationshipToMain(
+        values.relationshipToMain as typeof relationshipToMain,
+      );
+    if (values.medicalAidPlan) {
+      const plans =
+        schemes.find((s) => s.id === (values.medicalAidSchemeId || schemeId))
+          ?.plans ?? [];
+      if (plans.includes(values.medicalAidPlan)) setPlanName(values.medicalAidPlan);
+      else {
+        setPlanName(plans.length ? "__other" : "");
+        setCustomPlanName(values.medicalAidPlan);
+      }
     }
-  }, [schemeId, schemes]);
+    setSourceLookupId(lookupId);
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,10 +135,6 @@ function NewPatient() {
     }
     if (billingType === "medical_aid" && !memberNo.trim()) {
       setError("Medical aid number is required.");
-      return;
-    }
-    if (billingType === "medical_aid" && !selectedPlan.trim()) {
-      setError("Medical aid plan is required.");
       return;
     }
     if (
@@ -169,6 +211,19 @@ function NewPatient() {
         <ArrowLeft className="h-3.5 w-3.5" /> All patients
       </Link>
       <ActionForm onSubmit={submit} className="space-y-6">
+        <PatientQuickFind
+          schemes={schemes}
+          schemeId={schemeId}
+          onSchemeId={(value) => {
+            setSchemeId(value);
+            setPlanName("");
+          }}
+          memberNumber={memberNo}
+          onMemberNumber={setMemberNo}
+          idNumber={idNumber}
+          onIdNumber={setIdNumber}
+          onFill={applyMembership}
+        />
         <Section title="Personal details">
           <Grid>
             <Field label="Title">
@@ -294,6 +349,7 @@ function NewPatient() {
                       }}
                       className="block w-full rounded-md border border-border bg-white px-3 py-2 text-[13px] outline-none focus:border-blue"
                     >
+                      <option value="">Select scheme</option>
                       {schemes.map((scheme) => (
                         <option key={scheme.id} value={scheme.id}>
                           {scheme.name} - {scheme.administrator}
@@ -301,7 +357,7 @@ function NewPatient() {
                       ))}
                     </SearchSelect>
                   </Field>
-                  <Field label="Plan / option*">
+                  <Field label="Plan / option (optional)">
                     {availablePlans.length > 0 ? (
                       <SearchSelect
                         value={planName}
@@ -396,77 +452,11 @@ function NewPatient() {
                     </>
                   )}
                 </Grid>
-                <MembershipLookup
-                  schemeId={schemeId}
-                  planName={selectedPlan}
-                  memberNumber={memberNo}
-                  current={{
-                    firstName,
-                    lastName,
-                    dob,
-                    gender,
-                    idNumber,
-                    phone,
-                    address,
-                    medicalAidSchemeName: selectedScheme?.name,
-                    medicalAidPlan: selectedPlan,
-                    medicalAidNumber: memberNo,
-                    dependantCode,
-                    isMainMember,
-                    mainMemberName,
-                    mainMemberNumber,
-                    relationshipToMain,
-                  }}
-                  onApply={(values, lookupId) => {
-                    if (values.firstName !== undefined)
-                      setFirstName(values.firstName);
-                    if (values.lastName !== undefined)
-                      setLastName(values.lastName);
-                    if (values.dob !== undefined) setDob(values.dob);
-                    if (values.gender === "M" || values.gender === "F")
-                      setGender(values.gender);
-                    if (values.idNumber !== undefined)
-                      setIdNumber(values.idNumber);
-                    if (values.phone !== undefined) setPhone(values.phone);
-                    if (values.address !== undefined)
-                      setAddress(values.address);
-                    if (values.medicalAidNumber !== undefined)
-                      setMemberNo(values.medicalAidNumber);
-                    if (values.dependantCode !== undefined)
-                      setDependantCode(values.dependantCode);
-                    if (values.isMainMember !== undefined)
-                      setIsMainMember(values.isMainMember);
-                    if (values.mainMemberName !== undefined)
-                      setMainMemberName(values.mainMemberName);
-                    if (values.mainMemberNumber !== undefined)
-                      setMainMemberNumber(values.mainMemberNumber);
-                    if (
-                      values.relationshipToMain &&
-                      ["self", "spouse", "child", "parent", "other"].includes(
-                        values.relationshipToMain,
-                      )
-                    )
-                      setRelationshipToMain(
-                        values.relationshipToMain as typeof relationshipToMain,
-                      );
-                    if (values.medicalAidPlan !== undefined) {
-                      if (
-                        availablePlans.length === 0 ||
-                        availablePlans.includes(values.medicalAidPlan)
-                      )
-                        setPlanName(values.medicalAidPlan);
-                      else {
-                        setPlanName("__other");
-                        setCustomPlanName(values.medicalAidPlan);
-                      }
-                    }
-                    setSourceLookupId(lookupId);
-                  }}
-                />
               </div>
             </div>
           )}
         </Section>
+        <div id="patient-consent" />
         <Section title="POPIA consent">
           <label className="flex items-start gap-2 text-[13px] text-navy">
             <input
