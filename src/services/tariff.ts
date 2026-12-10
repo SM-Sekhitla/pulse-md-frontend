@@ -3,16 +3,18 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import API from "@/utils/api";
 import { useCurrentTenant } from "@/hooks/use-current-tenant";
 
-/** A tariff code from the platform list. */
+/** A tariff code from the platform list, for one BHF discipline. */
 export type TariffEntry = {
+  id: string | null;
+  /** BHF discipline such as "014"; "" means every discipline. */
+  discipline: string;
+  disciplineName: string;
   code: string;
   description: string;
   /** Fallback rate in rand when a practice has not set its own. */
   defaultRate: number | null;
-  /** BHF discipline codes the code is meant for; empty means any. */
-  disciplines: string[];
   isActive: boolean;
-  note: string | null;
+  note: string;
   source: "starter" | "admin" | "import" | null;
   updatedAt?: string | null;
 };
@@ -58,18 +60,41 @@ export const tariffService = {
 };
 
 export type TariffInput = {
+  discipline: string;
   code: string;
   description: string;
   defaultRate: number | null;
-  disciplines: string[];
   isActive: boolean;
   note: string;
+};
+
+export type TariffStatus = "" | "active" | "inactive" | "no_rate" | "starter";
+
+export type TariffSummary = {
+  total: number;
+  active: number;
+  noRate: number;
+  starter: number;
+  disciplines: Array<{ discipline: string; name: string; count: number }>;
+};
+
+type ImportedEntry = {
+  discipline: string;
+  code: string;
+  description: string;
+  defaultRate: number | null;
+  isActive: boolean;
+  note?: string;
 };
 
 export type TariffImportPreview = {
   token: string;
   fileName: string;
   expiresAt: string;
+  /** The disciplines the file has rates for, read from its column labels. */
+  disciplines: Array<{ discipline: string; name: string; count: number }>;
+  /** Rate columns whose label names no discipline; their rates were not read. */
+  skippedColumns: Array<{ column: string; label: string }>;
   errors: Array<{ row: number; code: string; problems: string[] }>;
   counts: {
     new: number;
@@ -78,12 +103,13 @@ export type TariffImportPreview = {
     missing: number;
     errors: number;
   };
-  new: Array<Omit<TariffInput, "note"> & { note?: string }>;
+  new: ImportedEntry[];
   changed: Array<{
+    discipline: string;
     code: string;
     fields: string[];
     before: TariffEntry;
-    after: TariffInput;
+    after: ImportedEntry;
   }>;
 };
 
@@ -91,33 +117,51 @@ const adminBase = "/admin/tariff-codes";
 
 /** Super-admin management of the platform tariff list. */
 export const tariffAdmin = {
-  async list() {
-    const { data } = await API.get<TariffEntry[]>(adminBase);
+  async page(params: {
+    q?: string;
+    /** undefined: every discipline; "": entries for all disciplines. */
+    discipline?: string;
+    status?: TariffStatus;
+    page: number;
+    pageSize: number;
+  }) {
+    const { data } = await API.get<{
+      total: number;
+      page: number;
+      pageSize: number;
+      items: TariffEntry[];
+    }>(adminBase, { params });
+    return data;
+  },
+  async summary() {
+    const { data } = await API.get<TariffSummary>(`${adminBase}/summary`);
     return data;
   },
   async create(input: TariffInput) {
     const { data } = await API.post<TariffEntry>(adminBase, input);
     return data;
   },
-  async update(code: string, input: Partial<Omit<TariffInput, "code">>) {
-    const { data } = await API.patch<TariffEntry>(
-      `${adminBase}/${encodeURIComponent(code)}`,
-      input,
-    );
+  async update(
+    id: string,
+    input: Partial<Omit<TariffInput, "code" | "discipline">>,
+  ) {
+    const { data } = await API.patch<TariffEntry>(`${adminBase}/${id}`, input);
     return data;
   },
-  async remove(code: string) {
-    await API.delete(`${adminBase}/${encodeURIComponent(code)}`);
+  async remove(id: string) {
+    await API.delete(`${adminBase}/${id}`);
   },
-  async usage(code: string) {
+  async usage(id: string) {
     const { data } = await API.get<{ invoices: number }>(
-      `${adminBase}/${encodeURIComponent(code)}/usage`,
+      `${adminBase}/${id}/usage`,
     );
     return data.invoices;
   },
-  async preview(file: File) {
+  /** discipline: for files that do not say which discipline their rates are for. */
+  async preview(file: File, discipline = "") {
     const body = new FormData();
     body.append("file", file);
+    body.append("discipline", discipline);
     const { data } = await API.post<TariffImportPreview>(
       `${adminBase}/import/preview`,
       body,
@@ -129,11 +173,13 @@ export const tariffAdmin = {
       added: number;
       updated: number;
       deactivated: number;
+      disciplines: string[];
     }>(`${adminBase}/import/apply`, { token, deactivateMissing });
     return data;
   },
-  async exportCsv() {
+  async exportCsv(discipline?: string) {
     const response = await API.get(`${adminBase}/export`, {
+      params: discipline === undefined ? {} : { discipline },
       responseType: "blob",
     });
     return response.data as Blob;

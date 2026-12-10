@@ -1,6 +1,6 @@
 import { SearchSelect } from "@/components/ui/search-select";
-import { useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { createFileRoute } from "@/lib/router-compat";
@@ -15,6 +15,7 @@ import {
   type TariffEntry,
   type TariffImportPreview,
   type TariffInput,
+  type TariffStatus,
 } from "@/services/tariff";
 
 export const Route = createFileRoute("/admin/tariff-codes")({
@@ -22,11 +23,12 @@ export const Route = createFileRoute("/admin/tariff-codes")({
 });
 
 const PAGE_SIZE = 50;
+const ANY = "any"; // discipline filter: every discipline
 const EMPTY: TariffInput = {
+  discipline: "014",
   code: "",
   description: "",
   defaultRate: null,
-  disciplines: [],
   isActive: true,
   note: "",
 };
@@ -44,54 +46,65 @@ function messageOf(error: unknown): string {
   return getApiErrorMessage(error);
 }
 
+function disciplineLabel(code: string, name: string) {
+  return code ? `${code} ${name}`.trim() : "All disciplines";
+}
+
 function TariffAdminPage() {
   const queryClient = useQueryClient();
-  const list = useQuery({ queryKey: ["admin-tariff-codes"], queryFn: tariffAdmin.list });
-  const disciplines = useDisciplines();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [discipline, setDiscipline] = useState(ANY);
+  const [status, setStatus] = useState<TariffStatus>("");
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<TariffEntry | "new" | null>(null);
   const [deleting, setDeleting] = useState<TariffEntry | null>(null);
   const [importing, setImporting] = useState(false);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(query.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  const summary = useQuery({
+    queryKey: ["admin-tariff-summary"],
+    queryFn: tariffAdmin.summary,
+  });
+  const filters = {
+    q: search,
+    discipline: discipline === ANY ? undefined : discipline,
+    status,
+  };
+  const list = useQuery({
+    queryKey: ["admin-tariff-codes", filters, page],
+    queryFn: () => tariffAdmin.page({ ...filters, page, pageSize: PAGE_SIZE }),
+    placeholderData: keepPreviousData,
+  });
+
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["admin-tariff-codes"] });
+    queryClient.invalidateQueries({ queryKey: ["admin-tariff-summary"] });
     queryClient.invalidateQueries({ queryKey: ["tariff-search"] });
     queryClient.invalidateQueries({ queryKey: ["tariff-rates"] });
   };
 
-  const disciplineText = useMemo(
-    () => new Map((disciplines.data ?? []).map((d) => [d.code, d.description])),
-    [disciplines.data],
-  );
-  const rows = list.data ?? [];
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return rows.filter((row) => {
-      const matches =
-        !needle ||
-        row.code.toLowerCase().includes(needle) ||
-        row.description.toLowerCase().includes(needle);
-      const state =
-        filter === "all" ||
-        (filter === "active" && row.isActive) ||
-        (filter === "inactive" && !row.isActive) ||
-        (filter === "no_rate" && row.defaultRate === null) ||
-        (filter === "starter" && row.source === "starter");
-      return matches && state;
-    });
-  }, [filter, query, rows]);
-  const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const starter = rows.filter((r) => r.source === "starter").length;
+  const info = summary.data;
+  const rows = list.data?.items ?? [];
+  const filtered = Boolean(search || discipline !== ANY || status);
 
   const exportList = async () => {
     try {
-      const blob = await tariffAdmin.exportCsv();
+      const blob = await tariffAdmin.exportCsv(filters.discipline);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "tariff-codes.csv";
+      link.download =
+        filters.discipline === undefined
+          ? "tariff-codes.csv"
+          : `tariff-codes-${filters.discipline || "all-disciplines"}.csv`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (error) {
@@ -103,19 +116,20 @@ function TariffAdminPage() {
     <AdminShell title="Tariff codes">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-2xl text-[12.5px] text-muted-foreground">
-          The procedure and consultation codes every practice bills from.
-          Claims are checked against this list: a code that is missing or
-          inactive here cannot be claimed. Practices set their own rates; the
-          default rate is only used where a practice has none. Update it each
-          year by importing the GEMS medical practitioner tariff files (or
-          another scheme&apos;s schedule) as downloaded.
+          The codes practices bill from, per BHF discipline: the same code can
+          mean different things in different disciplines, and each discipline
+          has its own rate. A practice sees the codes of the discipline in its
+          profile, and claims are checked against them. Practices set their own
+          rates; the default rate is used where a practice has none. Update the
+          list each year by importing the GEMS tariff files as downloaded.
         </p>
         <div className="flex flex-wrap gap-2">
           <ActionButton type="button" className="gp-button border" onClick={exportList}>
             <Download className="h-4 w-4" /> Export
+            {filters.discipline !== undefined ? " discipline" : ""}
           </ActionButton>
           <button type="button" className="gp-button border" onClick={() => setImporting(true)}>
-            <Upload className="h-4 w-4" /> Import list
+            <Upload className="h-4 w-4" /> Import file
           </button>
           <button type="button" className="gp-button gp-button-yellow" onClick={() => setEditing("new")}>
             <Plus className="h-4 w-4" /> Add code
@@ -124,16 +138,16 @@ function TariffAdminPage() {
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Codes" value={rows.length} />
-        <Stat label="Active" value={rows.filter((r) => r.isActive).length} />
-        <Stat label="No default rate" value={rows.filter((r) => r.defaultRate === null).length} />
-        <Stat label="From the starter list" value={starter} />
+        <Stat label="Entries" value={info?.total} />
+        <Stat label="Disciplines" value={info?.disciplines.length} />
+        <Stat label="Active" value={info?.active} />
+        <Stat label="No default rate" value={info?.noRate} />
       </div>
-      {starter > 0 && (
+      {info && info.starter > 0 && (
         <p className="mt-2 text-[12.5px] text-muted-foreground">
-          {starter} codes come from the starter list: every code in the GEMS
-          2026 non-contracted medical practitioner tariff files, with the GEMS
-          general practice (014) rate as the default rate.
+          {info.starter.toLocaleString()} entries come from the starter list:
+          the GEMS 2026 non-contracted tariff files for every discipline, with
+          the GEMS rate as the default rate.
         </p>
       )}
 
@@ -142,44 +156,73 @@ function TariffAdminPage() {
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by code or description"
             aria-label="Search tariff codes"
             className="h-9 w-full rounded-md border border-border bg-white pl-9 pr-3 text-[13px] outline-none focus:border-blue"
           />
         </div>
         <SearchSelect
-          value={filter}
+          value={discipline}
           onChange={(e) => {
-            setFilter(e.target.value);
+            setDiscipline(e.target.value);
+            setPage(1);
+          }}
+          aria-label="Filter by discipline"
+          searchPlaceholder="Search disciplines..."
+          className="h-9 w-64 rounded-md border border-border bg-white px-3 text-[13px]"
+        >
+          <option value={ANY}>Every discipline</option>
+          {(info?.disciplines ?? []).map((d) => (
+            <option key={d.discipline || "all"} value={d.discipline}>
+              {disciplineLabel(d.discipline, d.name)} ({d.count.toLocaleString()})
+            </option>
+          ))}
+        </SearchSelect>
+        <SearchSelect
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value as TariffStatus);
             setPage(1);
           }}
           aria-label="Filter tariff codes"
           className="h-9 rounded-md border border-border bg-white px-3 text-[13px]"
         >
-          <option value="all">All codes</option>
+          <option value="">All entries</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
           <option value="no_rate">No default rate</option>
           <option value="starter">From the starter list</option>
         </SearchSelect>
+        {filtered && (
+          <button
+            type="button"
+            className="gp-button border"
+            onClick={() => {
+              setQuery("");
+              setSearch("");
+              setDiscipline(ANY);
+              setStatus("");
+              setPage(1);
+            }}
+          >
+            <X className="h-4 w-4" /> Clear
+          </button>
+        )}
       </div>
 
       <div className="mt-4 overflow-x-auto rounded-lg border border-border">
         <table className="min-w-full text-[13px]">
           <thead className="bg-surface text-left">
             <tr>
-              {["Code", "Description", "Default rate", "Disciplines", "Source", "Status", ""].map((h) => (
+              {["Code", "Discipline", "Description", "Default rate", "Source", "Status", ""].map((h) => (
                 <th key={h} className="px-4 py-2.5 label-caps font-semibold">
                   {h}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className={list.isPlaceholderData ? "opacity-60" : ""}>
             {list.isPending && (
               <tr>
                 <td colSpan={7} className="px-4 py-6 text-muted-foreground">
@@ -194,9 +237,12 @@ function TariffAdminPage() {
                 </td>
               </tr>
             )}
-            {pageRows.map((row) => (
-              <tr key={row.code} className="border-t border-border">
+            {rows.map((row) => (
+              <tr key={row.id ?? `${row.discipline}-${row.code}`} className="border-t border-border">
                 <td className="whitespace-nowrap px-4 py-2.5 font-mono font-semibold">{row.code}</td>
+                <td className="px-4 py-2.5 text-muted-foreground">
+                  {disciplineLabel(row.discipline, row.disciplineName)}
+                </td>
                 <td className="max-w-xl px-4 py-2.5">
                   <span className="line-clamp-3" title={row.description}>
                     {row.description}
@@ -207,13 +253,6 @@ function TariffAdminPage() {
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5">
                   {row.defaultRate !== null ? formatZAR(row.defaultRate) : "None"}
-                </td>
-                <td className="px-4 py-2.5 text-muted-foreground">
-                  {row.disciplines.length
-                    ? row.disciplines
-                        .map((code) => `${code} ${disciplineText.get(code) ?? ""}`.trim())
-                        .join(", ")
-                    : "All"}
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5">
                   {SOURCES[row.source ?? ""] ?? "Unknown"}
@@ -239,7 +278,7 @@ function TariffAdminPage() {
                 </td>
               </tr>
             ))}
-            {list.isSuccess && pageRows.length === 0 && (
+            {list.isSuccess && rows.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-4 py-6 text-muted-foreground">
                   No tariff codes match.
@@ -252,7 +291,7 @@ function TariffAdminPage() {
       <AdminPagination
         page={page}
         pageSize={PAGE_SIZE}
-        totalItems={filtered.length}
+        totalItems={list.data?.total ?? 0}
         onPageChange={setPage}
         className="mt-3"
       />
@@ -282,11 +321,13 @@ function TariffAdminPage() {
   );
 }
 
-function Stat({ label, value, warn }: { label: string; value: number; warn?: boolean }) {
+function Stat({ label, value }: { label: string; value?: number }) {
   return (
     <div className="pulse-card px-4 py-3">
       <div className="label-caps text-muted-foreground">{label}</div>
-      <div className={`mt-1 text-xl font-semibold ${warn ? "text-amber-700" : ""}`}>{value}</div>
+      <div className="mt-1 text-xl font-semibold">
+        {value === undefined ? "..." : value.toLocaleString()}
+      </div>
     </div>
   );
 }
@@ -318,15 +359,48 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 const inputClass = "h-9 w-full rounded-md border border-border bg-white px-3 text-[13px] outline-none focus:border-blue";
 
-function EditDialog({ entry, onClose, onSaved }: { entry: TariffEntry | null; onClose: () => void; onSaved: () => void }) {
+/** A searchable pick of a BHF discipline, with an optional "all disciplines" choice. */
+function DisciplineSelect({
+  value,
+  onChange,
+  allLabel,
+  disabled,
+}: {
+  value: string;
+  onChange: (code: string) => void;
+  allLabel?: string;
+  disabled?: boolean;
+}) {
   const disciplines = useDisciplines();
+  const options = useMemo(() => disciplines.data ?? [], [disciplines.data]);
+  return (
+    <SearchSelect
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      disabled={disabled}
+      aria-label="Discipline"
+      searchPlaceholder="Search disciplines..."
+      className={inputClass}
+    >
+      {allLabel !== undefined && <option value="">{allLabel}</option>}
+      {options.map((d) => (
+        <option key={d.code} value={d.code}>
+          {d.code} {d.description}
+        </option>
+      ))}
+      {value && !options.some((d) => d.code === value) && <option value={value}>{value}</option>}
+    </SearchSelect>
+  );
+}
+
+function EditDialog({ entry, onClose, onSaved }: { entry: TariffEntry | null; onClose: () => void; onSaved: () => void }) {
   const [form, setForm] = useState<TariffInput>(
     entry
       ? {
+          discipline: entry.discipline,
           code: entry.code,
           description: entry.description,
           defaultRate: entry.defaultRate,
-          disciplines: entry.disciplines,
           isActive: entry.isActive,
           note: entry.note ?? "",
         }
@@ -345,9 +419,9 @@ function EditDialog({ entry, onClose, onSaved }: { entry: TariffEntry | null; on
     setError("");
     try {
       const input = { ...form, defaultRate: rateValue };
-      if (entry) {
-        const { code: _code, ...changes } = input;
-        await tariffAdmin.update(entry.code, changes);
+      if (entry?.id) {
+        const { code: _code, discipline: _discipline, ...changes } = input;
+        await tariffAdmin.update(entry.id, changes);
       } else await tariffAdmin.create(input);
       toast.success(entry ? "Tariff code saved." : "Tariff code added.");
       onSaved();
@@ -359,6 +433,16 @@ function EditDialog({ entry, onClose, onSaved }: { entry: TariffEntry | null; on
   return (
     <Modal title={entry ? `Edit ${entry.code}` : "Add tariff code"} onClose={onClose}>
       <div className="grid gap-3 md:grid-cols-2">
+        <div className="md:col-span-2">
+          <Field label="Discipline (the code and its rate belong to this discipline)">
+            <DisciplineSelect
+              value={form.discipline}
+              onChange={(code) => set("discipline", code)}
+              allLabel="All disciplines"
+              disabled={Boolean(entry)}
+            />
+          </Field>
+        </div>
         <Field label="Code (for example 0190)">
           <input
             className={`${inputClass} font-mono uppercase`}
@@ -369,14 +453,7 @@ function EditDialog({ entry, onClose, onSaved }: { entry: TariffEntry | null; on
           />
         </Field>
         <Field label="Default rate (R, optional)">
-          <input
-            className={inputClass}
-            type="number"
-            min={0}
-            step="0.01"
-            value={rate}
-            onChange={(e) => setRate(e.target.value)}
-          />
+          <input className={inputClass} type="number" min={0} step="0.01" value={rate} onChange={(e) => setRate(e.target.value)} />
         </Field>
         <div className="md:col-span-2">
           <Field label="Description">
@@ -386,44 +463,6 @@ function EditDialog({ entry, onClose, onSaved }: { entry: TariffEntry | null; on
               maxLength={2500}
               onChange={(e) => set("description", e.target.value)}
             />
-          </Field>
-        </div>
-        <div className="md:col-span-2">
-          <Field label="Disciplines (optional: codes for these practice types are shown first)">
-            <div className="flex flex-wrap gap-2">
-              {form.disciplines.map((code) => (
-                <span key={code} className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-[12px]">
-                  {code} {disciplines.data?.find((d) => d.code === code)?.description}
-                  <button
-                    type="button"
-                    aria-label={`Remove discipline ${code}`}
-                    onClick={() => set("disciplines", form.disciplines.filter((c) => c !== code))}
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-            <SearchSelect
-              value=""
-              onChange={(e) => {
-                const code = e.target.value;
-                if (code && !form.disciplines.includes(code))
-                  set("disciplines", [...form.disciplines, code].sort());
-              }}
-              aria-label="Add a discipline"
-              searchPlaceholder="Search disciplines..."
-              className={`${inputClass} mt-2`}
-            >
-              <option value="">Add a discipline...</option>
-              {(disciplines.data ?? [])
-                .filter((d) => !form.disciplines.includes(d.code))
-                .map((d) => (
-                  <option key={d.code} value={d.code}>
-                    {d.code} {d.description}
-                  </option>
-                ))}
-            </SearchSelect>
           </Field>
         </div>
         <div className="md:col-span-2">
@@ -447,8 +486,9 @@ function EditDialog({ entry, onClose, onSaved }: { entry: TariffEntry | null; on
 
 function DeleteDialog({ entry, onClose, onChanged }: { entry: TariffEntry; onClose: () => void; onChanged: () => void }) {
   const usage = useQuery({
-    queryKey: ["admin-tariff-usage", entry.code],
-    queryFn: () => tariffAdmin.usage(entry.code),
+    queryKey: ["admin-tariff-usage", entry.id],
+    queryFn: () => tariffAdmin.usage(entry.id as string),
+    enabled: Boolean(entry.id),
   });
   const [error, setError] = useState("");
   const used = (usage.data ?? 0) > 0;
@@ -465,25 +505,25 @@ function DeleteDialog({ entry, onClose, onChanged }: { entry: TariffEntry; onClo
   };
 
   return (
-    <Modal title={`Delete ${entry.code}?`} onClose={onClose}>
+    <Modal title={`Delete ${entry.code} (${disciplineLabel(entry.discipline, entry.disciplineName)})?`} onClose={onClose}>
       {usage.isPending && <p className="text-[13px] text-muted-foreground">Checking where this code is used...</p>}
       {usage.isError && <p className="text-[13px] text-red-700">Usage could not be checked, so deleting is unavailable.</p>}
       {usage.isSuccess && (
         <p className="text-[13px]">
-          Used on {usage.data} invoices.{" "}
+          Code {entry.code} is on {usage.data} invoices (any discipline).{" "}
           {used
-            ? "It cannot be deleted while invoices use it. Deactivating stops new billing and claims, and keeps old invoices readable."
-            : "Nothing uses it, so it can be deleted. Practice rates for it are removed too."}
+            ? "It cannot be deleted while invoices use it. Deactivating stops new billing and claims for this discipline and keeps old invoices readable."
+            : "Nothing uses it, so it can be deleted."}
         </p>
       )}
       {error && <p role="alert" className="mt-3 text-[13px] text-red-700">{error}</p>}
       <div className="mt-4 flex justify-end gap-2">
         <button type="button" className="gp-button border" onClick={onClose}>Cancel</button>
-        {used && entry.isActive && (
+        {used && entry.isActive && entry.id && (
           <ActionButton
             type="button"
             className="gp-button gp-button-yellow"
-            onClick={() => run(() => tariffAdmin.update(entry.code, { isActive: false }), "Tariff code deactivated.")}
+            onClick={() => run(() => tariffAdmin.update(entry.id as string, { isActive: false }), "Tariff code deactivated.")}
           >
             Deactivate instead
           </ActionButton>
@@ -492,7 +532,7 @@ function DeleteDialog({ entry, onClose, onChanged }: { entry: TariffEntry; onClo
           type="button"
           className="gp-button border border-red-300 text-red-700"
           disabled={!usage.isSuccess || used}
-          onClick={() => run(() => tariffAdmin.remove(entry.code), "Tariff code deleted.")}
+          onClick={() => run(() => tariffAdmin.remove(entry.id as string), "Tariff code deleted.")}
         >
           Delete
         </ActionButton>
@@ -503,19 +543,25 @@ function DeleteDialog({ entry, onClose, onChanged }: { entry: TariffEntry; onClo
 
 function ImportDialog({ onClose, onApplied }: { onClose: () => void; onApplied: () => void }) {
   const input = useRef<HTMLInputElement>(null);
+  const [discipline, setDiscipline] = useState("");
   const [preview, setPreview] = useState<TariffImportPreview | null>(null);
   const [result, setResult] = useState<{ added: number; updated: number; deactivated: number } | null>(null);
   const [deactivateMissing, setDeactivateMissing] = useState(false);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const choose = async (file: File | undefined) => {
     if (!file) return;
     setError("");
     setPreview(null);
+    setBusy(true);
     try {
-      setPreview(await tariffAdmin.preview(file));
+      setPreview(await tariffAdmin.preview(file, discipline));
     } catch (e) {
       setError(messageOf(e));
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = "";
     }
   };
   const apply = async () => {
@@ -534,41 +580,58 @@ function ImportDialog({ onClose, onApplied }: { onClose: () => void; onApplied: 
     : 0;
 
   return (
-    <Modal title="Import a tariff list" onClose={onClose}>
+    <Modal title="Import a tariff file" onClose={onClose}>
       {!result && (
         <>
           <p className="text-[13px] text-muted-foreground">
-            Upload an Excel (.xlsx) or CSV file. A GEMS tariff file works as
-            downloaded: the general practice (014) rate column is used. For
-            other files, a header row must name a <strong>Code</strong> (or
-            Tariff Code) column and a <strong>Description</strong> column; Rate,
-            Disciplines (BHF codes such as 014), Active (yes or no) and Note are
-            optional. Codes are kept exactly as written, and headings or rule
-            text between codes are skipped. A blank rate or discipline cell
-            leaves the current value alone. Nothing changes until you review
-            the differences and apply them.
+            Upload an Excel (.xlsx) or CSV file. GEMS tariff files work as
+            downloaded: each rate column&apos;s label says which disciplines it
+            is for (for example &quot;081 - Registered Councellors&quot;), and
+            each discipline gets its own entries. For other files, a header row
+            must name a <strong>Code</strong> (or Tariff Code) column and a{" "}
+            <strong>Description</strong> column; Rate, Disciplines (such as
+            014 015), Active and Note are optional. Headings and rule text
+            between codes are skipped. Nothing changes until you review the
+            differences and apply them.
           </p>
+          <div className="mt-3">
+            <Field label="Discipline, only for files that do not say which discipline they are for">
+              <DisciplineSelect value={discipline} onChange={setDiscipline} allLabel="Read it from the file" />
+            </Field>
+          </div>
           <input
             ref={input}
             type="file"
             accept=".xlsx,.csv"
+            disabled={busy}
             className="mt-3 block text-[13px]"
             onChange={(e) => choose(e.target.files?.[0])}
           />
+          {busy && <p className="mt-2 text-[13px] text-muted-foreground">Reading the file...</p>}
         </>
       )}
       {preview && (
         <div className="mt-4 space-y-3 text-[13px]">
           <p>
-            <strong>{preview.fileName}</strong>: {preview.counts.new} new,{" "}
-            {preview.counts.changed} changed, {preview.counts.unchanged} unchanged,{" "}
-            {preview.counts.errors} rows with errors. {preview.counts.missing} codes in the
-            list are not in the file.
+            <strong>{preview.fileName}</strong> has rates for{" "}
+            {preview.disciplines.map((d) => disciplineLabel(d.discipline, d.name)).join(", ")}.
           </p>
+          <p>
+            {preview.counts.new.toLocaleString()} new, {preview.counts.changed.toLocaleString()} changed,{" "}
+            {preview.counts.unchanged.toLocaleString()} unchanged, {preview.counts.errors} rows with
+            problems. {preview.counts.missing.toLocaleString()} entries of these disciplines are not in the file.
+          </p>
+          {preview.skippedColumns.length > 0 && (
+            <p className="rounded-md border border-amber-200 bg-amber-50 p-2 text-[12.5px] text-amber-900">
+              Not imported: the rate columns{" "}
+              {preview.skippedColumns.map((c) => `"${c.label || c.column}"`).join(", ")} do not name a BHF
+              discipline.
+            </p>
+          )}
           {preview.errors.length > 0 && (
             <div className="max-h-40 overflow-y-auto rounded-md border border-red-200 bg-red-50 p-2 text-[12.5px] text-red-800">
-              {preview.errors.map((e) => (
-                <div key={e.row}>
+              {preview.errors.map((e, i) => (
+                <div key={`${e.row}-${i}`}>
                   Row {e.row} ({e.code}): {e.problems.join(" ")}
                 </div>
               ))}
@@ -576,11 +639,11 @@ function ImportDialog({ onClose, onApplied }: { onClose: () => void; onApplied: 
           )}
           {preview.new.length > 0 && (
             <details>
-              <summary className="cursor-pointer font-medium">New codes ({preview.counts.new})</summary>
+              <summary className="cursor-pointer font-medium">New entries ({preview.counts.new.toLocaleString()})</summary>
               <ul className="mt-1 max-h-40 overflow-y-auto">
                 {preview.new.map((e) => (
-                  <li key={e.code}>
-                    <span className="font-mono">{e.code}</span> {e.description}
+                  <li key={`${e.discipline}-${e.code}`} className="line-clamp-1">
+                    <span className="font-mono">{e.code}</span> ({e.discipline}) {e.description}
                   </li>
                 ))}
               </ul>
@@ -588,11 +651,11 @@ function ImportDialog({ onClose, onApplied }: { onClose: () => void; onApplied: 
           )}
           {preview.changed.length > 0 && (
             <details>
-              <summary className="cursor-pointer font-medium">Changed codes ({preview.counts.changed})</summary>
+              <summary className="cursor-pointer font-medium">Changed entries ({preview.counts.changed.toLocaleString()})</summary>
               <ul className="mt-1 max-h-40 overflow-y-auto">
                 {preview.changed.map((c) => (
-                  <li key={c.code}>
-                    <span className="font-mono">{c.code}</span>: {c.fields.join(", ")}
+                  <li key={`${c.discipline}-${c.code}`}>
+                    <span className="font-mono">{c.code}</span> ({c.discipline}): {c.fields.join(", ")}
                   </li>
                 ))}
               </ul>
@@ -601,13 +664,13 @@ function ImportDialog({ onClose, onApplied }: { onClose: () => void; onApplied: 
           {preview.counts.missing > 0 && (
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={deactivateMissing} onChange={(e) => setDeactivateMissing(e.target.checked)} />
-              Deactivate the {preview.counts.missing} codes that are not in this file
+              Deactivate the {preview.counts.missing.toLocaleString()} entries of these disciplines that are not in this file
             </label>
           )}
           <div className="flex justify-end gap-2">
             <button type="button" className="gp-button border" onClick={onClose}>Cancel</button>
             <ActionButton type="button" className="gp-button gp-button-yellow" disabled={changes === 0} onClick={apply}>
-              Apply {changes} changes
+              Apply {changes.toLocaleString()} changes
             </ActionButton>
           </div>
         </div>
@@ -615,7 +678,8 @@ function ImportDialog({ onClose, onApplied }: { onClose: () => void; onApplied: 
       {result && (
         <div className="space-y-3 text-[13px]">
           <p>
-            Import applied: {result.added} added, {result.updated} updated, {result.deactivated} deactivated.
+            Import applied: {result.added.toLocaleString()} added, {result.updated.toLocaleString()} updated,{" "}
+            {result.deactivated.toLocaleString()} deactivated.
           </p>
           <div className="flex justify-end">
             <button type="button" className="gp-button border" onClick={onClose}>Close</button>
