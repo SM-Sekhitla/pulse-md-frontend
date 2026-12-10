@@ -849,7 +849,11 @@ function TariffEditor({
                 <td className="px-3 py-2 font-mono font-semibold text-navy">
                   {row.code}
                 </td>
-                <td className="px-3 py-2 text-navy">{row.description}</td>
+                <td className="max-w-md px-3 py-2 text-navy">
+                  <span className="line-clamp-2" title={row.description}>
+                    {row.description}
+                  </span>
+                </td>
                 <td className="px-3 py-2">
                   <input
                     type="number"

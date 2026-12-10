@@ -130,8 +130,10 @@ function RateTableRow({
   return (
     <tr className="border-t border-border">
       <td className="whitespace-nowrap px-4 py-2.5 font-mono font-semibold">{row.code}</td>
-      <td className="px-4 py-2.5">
-        {row.description}
+      <td className="max-w-xl px-4 py-2.5">
+        <span className="line-clamp-2" title={row.description}>
+          {row.description}
+        </span>
         {!row.isActive && (
           <div className="text-[11.5px] text-amber-800">
             No longer in the tariff list: it cannot be billed.
@@ -204,7 +206,9 @@ function RateRow({
       }}
     >
       <span className="font-mono font-semibold">{entry.code}</span>
-      <span className="min-w-0 flex-1">{entry.description}</span>
+      <span className="min-w-0 flex-1 line-clamp-2" title={entry.description}>
+        {entry.description}
+      </span>
       <label className="flex items-center gap-2">
         Rate (R)
         <input

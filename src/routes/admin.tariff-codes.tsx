@@ -106,9 +106,9 @@ function TariffAdminPage() {
           The procedure and consultation codes every practice bills from.
           Claims are checked against this list: a code that is missing or
           inactive here cannot be claimed. Practices set their own rates; the
-          default rate is only used where a practice has none. South Africa has
-          no free national tariff list, so import the list you are licensed to
-          use (for example from SAMA, a switch or a scheme schedule).
+          default rate is only used where a practice has none. Update it each
+          year by importing the GEMS medical practitioner tariff files (or
+          another scheme&apos;s schedule) as downloaded.
         </p>
         <div className="flex flex-wrap gap-2">
           <ActionButton type="button" className="gp-button border" onClick={exportList}>
@@ -127,15 +127,13 @@ function TariffAdminPage() {
         <Stat label="Codes" value={rows.length} />
         <Stat label="Active" value={rows.filter((r) => r.isActive).length} />
         <Stat label="No default rate" value={rows.filter((r) => r.defaultRate === null).length} />
-        <Stat label="From the starter list" value={starter} warn={starter > 0} />
+        <Stat label="From the starter list" value={starter} />
       </div>
       {starter > 0 && (
-        <p className="mt-2 text-[12.5px] text-amber-800">
-          {starter} codes come from the starter list: the codes and descriptions
-          printed in a published 2026 GP network tariff schedule. 0190, 0191 and
-          0192 are only described there as &quot;GP Consultation&quot;. Confirm
-          them against your licensed source, or import that source to replace
-          them.
+        <p className="mt-2 text-[12.5px] text-muted-foreground">
+          {starter} codes come from the starter list: every code in the GEMS
+          2026 non-contracted medical practitioner tariff files, with the GEMS
+          general practice (014) rate as the default rate.
         </p>
       )}
 
@@ -199,8 +197,10 @@ function TariffAdminPage() {
             {pageRows.map((row) => (
               <tr key={row.code} className="border-t border-border">
                 <td className="whitespace-nowrap px-4 py-2.5 font-mono font-semibold">{row.code}</td>
-                <td className="px-4 py-2.5">
-                  {row.description}
+                <td className="max-w-xl px-4 py-2.5">
+                  <span className="line-clamp-3" title={row.description}>
+                    {row.description}
+                  </span>
                   {row.note && (
                     <div className="text-[11.5px] text-muted-foreground">{row.note}</div>
                   )}
@@ -380,7 +380,12 @@ function EditDialog({ entry, onClose, onSaved }: { entry: TariffEntry | null; on
         </Field>
         <div className="md:col-span-2">
           <Field label="Description">
-            <input className={inputClass} value={form.description} maxLength={300} onChange={(e) => set("description", e.target.value)} />
+            <textarea
+              className="min-h-24 w-full rounded-md border border-border bg-white px-3 py-2 text-[13px] outline-none focus:border-blue"
+              value={form.description}
+              maxLength={2500}
+              onChange={(e) => set("description", e.target.value)}
+            />
           </Field>
         </div>
         <div className="md:col-span-2">
@@ -533,13 +538,15 @@ function ImportDialog({ onClose, onApplied }: { onClose: () => void; onApplied: 
       {!result && (
         <>
           <p className="text-[13px] text-muted-foreground">
-            Upload an Excel (.xlsx) or CSV file. The first row must name the
-            columns: a <strong>Code</strong> (or Tariff) column and a{" "}
-            <strong>Description</strong> column are required; Rate,
+            Upload an Excel (.xlsx) or CSV file. A GEMS tariff file works as
+            downloaded: the general practice (014) rate column is used. For
+            other files, a header row must name a <strong>Code</strong> (or
+            Tariff Code) column and a <strong>Description</strong> column; Rate,
             Disciplines (BHF codes such as 014), Active (yes or no) and Note are
-            optional. Codes like 190 are stored as 0190. A blank rate or
-            discipline cell leaves the current value alone. Nothing changes
-            until you review the differences and apply them.
+            optional. Codes are kept exactly as written, and headings or rule
+            text between codes are skipped. A blank rate or discipline cell
+            leaves the current value alone. Nothing changes until you review
+            the differences and apply them.
           </p>
           <input
             ref={input}

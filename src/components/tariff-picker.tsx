@@ -87,7 +87,10 @@ export function TariffPicker({
                   <span className="w-14 shrink-0 font-mono font-semibold text-navy">
                     {entry.code}
                   </span>
-                  <span className="min-w-0 flex-1 break-words">
+                  <span
+                    className="min-w-0 flex-1 break-words line-clamp-2"
+                    title={entry.description}
+                  >
                     {entry.description}
                   </span>
                   <span className="shrink-0 text-[11.5px] text-muted-foreground">
