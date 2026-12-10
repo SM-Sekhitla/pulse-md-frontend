@@ -11,8 +11,13 @@ import { format, parseISO, addDays } from "date-fns";
 import { Info, Plus, Printer, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { useData } from "@/context/AppDataProvider";
-import { ICD10_CODES, TARIFF_CODES, type Icd10Code } from "@/lib/medical-aid";
-import { suggestIcdCodes } from "@/lib/icd-suggestions";
+import { TARIFF_CODES, type Icd10Code } from "@/lib/medical-aid";
+import { icdCodesUsed, suggestIcdCodes } from "@/lib/icd-suggestions";
+import {
+  icd10Service,
+  useIcd10Search,
+  type Icd10Entry,
+} from "@/services/icd10";
 import type { Invoice } from "@/types/invoice";
 import type { Patient } from "@/types/patient";
 import { useQuery } from "@tanstack/react-query";
@@ -23,6 +28,12 @@ import { getApiErrorMessage } from "@/utils/api";
 import { useAuth } from "@/context/AuthContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClaimsPanel } from "./claims";
+
+const toIcdCode = (entry: Icd10Entry): Icd10Code => ({
+  code: entry.code,
+  description: entry.description,
+  category: entry.group,
+});
 
 export const Route = createFileRoute("/billing")({
   component: Billing,
@@ -338,24 +349,39 @@ function NewInvoiceModal({
   const { invoice: invoiceData } = useData();
   const [icdQuery, setIcdQuery] = useState("");
   const [icdCodes, setIcdCodes] = useState<Icd10Code[]>([]);
+  // Codes on past invoices that the SA ICD-10 list still accepts: older invoices
+  // can carry codes such as "E11" that schemes reject, and those are not suggested.
+  const usedIcdCodes = useMemo(
+    () => icdCodesUsed(invoiceData.invoices),
+    [invoiceData.invoices],
+  );
+  const validUsedIcd = useQuery({
+    queryKey: ["icd10-lookup", usedIcdCodes],
+    queryFn: () => icd10Service.lookup(usedIcdCodes),
+    enabled: usedIcdCodes.length > 0,
+    staleTime: Infinity,
+  });
   const suggestedIcd = useMemo(
     () =>
-      suggestIcdCodes(invoiceData.invoices, ICD10_CODES, {
-        exclude: icdCodes.map((item) => item.code),
-      }),
-    [invoiceData.invoices, icdCodes],
+      suggestIcdCodes(
+        invoiceData.invoices,
+        new Map(
+          (validUsedIcd.data ?? []).map((entry) => [
+            entry.code,
+            toIcdCode(entry),
+          ]),
+        ),
+        { exclude: icdCodes.map((item) => item.code) },
+      ),
+    [invoiceData.invoices, validUsedIcd.data, icdCodes],
   );
+  const icdSearch = useIcd10Search(icdQuery, { limit: 8 });
   const [tariffs, setTariffs] = useState([
     { ...TARIFF_CODES[1], quantity: 1, amount: TARIFF_CODES[1].rate },
   ]);
   const [vatEnabled, setVatEnabled] = useState(false);
   const [schemePercent, setSchemePercent] = useState(90);
 
-  const filteredIcd = ICD10_CODES.filter((code) =>
-    `${code.code} ${code.description}`
-      .toLowerCase()
-      .includes(icdQuery.toLowerCase()),
-  ).slice(0, 8);
   const subtotal = tariffs.reduce((sum, item) => sum + item.amount, 0);
   const vat = vatEnabled && billingType !== "medical_aid" ? subtotal * 0.15 : 0;
   const total = Math.round((subtotal + vat) * 100) / 100;
@@ -565,7 +591,7 @@ function NewInvoiceModal({
           <input
             value={icdQuery}
             onChange={(event) => setIcdQuery(event.target.value)}
-            placeholder="Search by code or description..."
+            placeholder="Code or diagnosis, e.g. J06.9 or sore throat"
             className={`${inputClass} mt-1`}
           />
           {!icdQuery && suggestedIcd.length > 0 && (
@@ -602,22 +628,39 @@ function NewInvoiceModal({
           )}
           {icdQuery && (
             <div className="mt-2 max-h-44 overflow-y-auto rounded-md border border-border bg-white">
-              {filteredIcd.map((code) => (
+              {icdSearch.items.length === 0 && (
+                <div className="px-3 py-2 text-[12.5px] text-muted-foreground">
+                  {icdSearch.isError
+                    ? "Codes could not be loaded. Try again."
+                    : icdSearch.isLoading
+                      ? "Searching..."
+                      : "No ICD-10 codes match."}
+                </div>
+              )}
+              {icdSearch.items.map((entry) => (
                 <ActionButton
-                  key={code.code}
+                  key={entry.code}
                   type="button"
                   onClick={() => {
-                    if (!icdCodes.some((item) => item.code === code.code))
-                      setIcdCodes([...icdCodes, code]);
+                    if (!icdCodes.some((item) => item.code === entry.code))
+                      setIcdCodes([...icdCodes, toIcdCode(entry)]);
                     setIcdQuery("");
                   }}
                   className="block w-full px-3 py-2 text-left text-[12.5px] hover:bg-blue-tint"
                 >
-                  <span className="font-mono text-navy">{code.code}</span>
+                  <span className="font-mono text-navy">{entry.code}</span>
                   <span className="mx-2 text-muted-foreground">|</span>
                   <span className="text-muted-foreground">
-                    {code.description}
+                    {entry.description}
                   </span>
+                  {!entry.primary && (
+                    <span
+                      className="ml-2 rounded bg-surface px-1.5 py-0.5 text-[10.5px] text-muted-foreground"
+                      title="Schemes reject this code as the main diagnosis. Add it after the condition treated."
+                    >
+                      Secondary only
+                    </span>
+                  )}
                 </ActionButton>
               ))}
             </div>

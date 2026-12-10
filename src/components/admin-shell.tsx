@@ -22,6 +22,7 @@ import {
   Settings,
   ShieldCheck,
   SlidersHorizontal,
+  Stethoscope,
   Users,
 } from "lucide-react";
 import { PulseLogoOnDark } from "@/components/brand";
@@ -58,6 +59,7 @@ const NAV = [
     items: [
       { to: "/admin/users", label: "Users", icon: Users },
       { to: "/admin/medical-aid", label: "Medical aids", icon: HeartPulse },
+      { to: "/admin/icd10", label: "ICD-10 codes", icon: Stethoscope },
       { to: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
       { to: "/admin/audit", label: "Audit log", icon: ScrollText },
       { to: "/admin/logs", label: "System logs", icon: FileText },
@@ -84,6 +86,8 @@ const DESCRIPTIONS: Record<string, string> = {
     "Your people, connected. View accounts and access across the platform.",
   "/admin/medical-aid":
     "Keep the Medilink scheme list and routing codes accurate for every practice.",
+  "/admin/icd10":
+    "Browse the South African ICD-10 list that diagnoses and claims are checked against.",
   "/admin/subscriptions":
     "Keep practice plans and estimated subscription revenue in view.",
   "/admin/audit":

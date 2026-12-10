@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { ActionButton, ActionForm } from "@/components/action-feedback";
-import { SearchableSelect } from "@/components/searchable-select";
-import { ICD10_CODES } from "@/lib/medical-aid";
+import { Icd10Picker } from "@/components/icd10-picker";
 import { claimsService, type Claim } from "@/services/claims";
 import { getApiErrorMessage } from "@/utils/api";
 
@@ -22,23 +21,10 @@ export function ClaimDraftEditor({
     claim.lines.map((line) => line.diagnosisCodes || []),
   );
   const [error, setError] = useState("");
-  const addCode = (code: string) => {
+  const addCode = (code: string, description: string) => {
     if (!code || diagnoses.some((d) => d.code === code)) return;
-    if (!/^[A-Z][0-9][0-9A-Z](\.[0-9A-Z]{1,4})?$/.test(code)) {
-      setError(
-        "Enter a diagnosis code without its description, for example J02.9.",
-      );
-      return;
-    }
     setError("");
-    setDiagnoses((items) => [
-      ...items,
-      {
-        code,
-        description:
-          ICD10_CODES.find((d) => d.code === code)?.description || "",
-      },
-    ]);
+    setDiagnoses((items) => [...items, { code, description }]);
   };
   return (
     <ActionForm
@@ -96,16 +82,13 @@ export function ClaimDraftEditor({
         </label>
       </div>
       <h4>Claim diagnoses</h4>
-      <SearchableSelect
+      <Icd10Picker
         label="Add claim diagnosis"
         value=""
-        onChange={addCode}
-        allowCustom
+        onChange={(code, entry) => addCode(code, entry?.description ?? "")}
+        exclude={diagnoses.map((d) => d.code)}
+        allowClear={false}
         className="w-full"
-        options={ICD10_CODES.map((d) => ({
-          value: d.code,
-          label: `${d.code} - ${d.description}`,
-        }))}
       />
       <ul className="claims-editor-diagnoses">
         {diagnoses.map((d) => (

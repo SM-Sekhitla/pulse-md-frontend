@@ -1,7 +1,6 @@
 import { SearchSelect } from "@/components/ui/search-select";
 import { useSignaturePin } from "@/components/signature-pin";
-import { SearchableSelect } from "@/components/searchable-select";
-import { ICD10_CODES } from "@/lib/medical-aid";
+import { Icd10Picker } from "@/components/icd10-picker";
 import { ActionButton, ActionForm } from "@/components/action-feedback";
 import { createFileRoute, useNavigate } from "@/lib/router-compat";
 import { useMemo, useState } from "react";
@@ -104,15 +103,6 @@ export function NewSickNote({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (
-      icd10.trim() &&
-      !/^[A-Z][0-9][0-9A-Z](\.[0-9A-Z]{1,4})?$/.test(icd10.trim().toUpperCase())
-    ) {
-      setError(
-        "Select an ICD-10 code or enter a code such as J02.9, without its description.",
-      );
-      return;
-    }
     if (!selectedPatient) {
       setError("Please select a patient.");
       return;
@@ -254,16 +244,10 @@ export function NewSickNote({
 
             <div className="grid grid-cols-2 gap-4">
               <Section title="ICD-10 code">
-                <SearchableSelect
-                  label="ICD-10 code"
+                <Icd10Picker
                   value={icd10}
-                  onChange={setIcd10}
-                  allowCustom
+                  onChange={(code) => setIcd10(code)}
                   className="w-full"
-                  options={ICD10_CODES.map((item) => ({
-                    value: item.code,
-                    label: `${item.code} - ${item.description}`,
-                  }))}
                 />
               </Section>
               <Section title="Recommendation (optional)">

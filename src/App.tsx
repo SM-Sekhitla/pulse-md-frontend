@@ -46,6 +46,7 @@ import { Route as AdminUsers } from "./routes/admin.users";
 import { Route as AdminSubscriptions } from "./routes/admin.subscriptions";
 import { Route as AdminModules } from "./routes/admin.modules";
 import { Route as AdminMedicalAid } from "./routes/admin.medical-aid";
+import { Route as AdminIcd10 } from "./routes/admin.icd10";
 import { Route as AdminAudit } from "./routes/admin.audit";
 import { Route as AdminLogs } from "./routes/admin.logs";
 import { Route as AdminOutbox } from "./routes/admin.outbox";
@@ -169,6 +170,7 @@ export default function App() {
             <Route path="/admin/subscriptions" element={<C {...AdminSubscriptions} />} />
             <Route path="/admin/modules" element={<C {...AdminModules} />} />
             <Route path="/admin/medical-aid" element={<C {...AdminMedicalAid} />} />
+            <Route path="/admin/icd10" element={<C {...AdminIcd10} />} />
             <Route path="/admin/audit" element={<C {...AdminAudit} />} />
             <Route path="/admin/logs" element={<C {...AdminLogs} />} />
             <Route path="/admin/outbox" element={<C {...AdminOutbox} />} />
