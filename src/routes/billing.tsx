@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { useData } from "@/context/AppDataProvider";
 import type { Icd10Code } from "@/lib/medical-aid";
 import { TariffPicker } from "@/components/tariff-picker";
-import { usePracticeSpecialty } from "@/services/tariff";
+import { Icd10ScopeBar, useIcd10Scope } from "@/components/icd10-picker";
 import { icdCodesUsed, suggestIcdCodes } from "@/lib/icd-suggestions";
 import {
   icd10Service,
@@ -377,11 +377,8 @@ function NewInvoiceModal({
       ),
     [invoiceData.invoices, validUsedIcd.data, icdCodes],
   );
-  const practiceSpecialty = usePracticeSpecialty();
-  const icdSearch = useIcd10Search(icdQuery, {
-    limit: 8,
-    specialty: practiceSpecialty,
-  });
+  const icdScope = useIcd10Scope();
+  const icdSearch = useIcd10Search(icdQuery, { limit: 8, ...icdScope.search });
   const [tariffs, setTariffs] = useState<TariffLine[]>([]);
   const [privateAmount, setPrivateAmount] = useState("");
   const [vatEnabled, setVatEnabled] = useState(false);
@@ -647,7 +644,9 @@ function NewInvoiceModal({
                     ? "Codes could not be loaded. Try again."
                     : icdSearch.isLoading
                       ? "Searching..."
-                      : "No ICD-10 codes match."}
+                      : icdScope.only
+                        ? `No ${icdScope.label} codes match. Show all codes to search the whole list.`
+                        : "No ICD-10 codes match."}
                 </div>
               )}
               {icdSearch.items.map((entry) => (
@@ -676,6 +675,10 @@ function NewInvoiceModal({
                   )}
                 </ActionButton>
               ))}
+              <Icd10ScopeBar
+                scope={icdScope}
+                className="sticky bottom-0 border-t border-border bg-white"
+              />
             </div>
           )}
           <div className="mt-2 flex flex-wrap gap-2">

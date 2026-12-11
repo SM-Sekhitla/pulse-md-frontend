@@ -52,13 +52,15 @@ export function PracticeSettings({
         e.preventDefault();
         if (!hoursOnly && !/^[0-9]{7}$/.test(form.bhf))
           throw new Error("BHF number must contain exactly 7 digits.");
+        if (!hoursOnly && !discipline)
+          throw new Error("Select the practice's BHF discipline.");
         if (hours.some((h) => h.enabled && h.start >= h.end))
           throw new Error("Closing time must be after opening time.");
         await API.patch(
           `/tenants/${tenant.id}/profile`,
           hoursOnly
             ? { workingHours: hours }
-            : { ...form, bhfDiscipline: discipline || null },
+            : { ...form, bhfDiscipline: discipline },
         );
         await cache.invalidateQueries({ queryKey: ["tenants"] });
         toast.success("Practice settings saved.");
@@ -137,7 +139,7 @@ export function PracticeSettings({
               searchPlaceholder="Search disciplines..."
               className="mt-1 block w-full rounded-md border p-2"
             >
-              <option value="">Not set</option>
+              {!discipline && <option value="">Select a discipline</option>}
               {(disciplines.data ?? []).map((d) => (
                 <option key={d.code} value={d.code}>
                   {d.code} {d.description}
@@ -146,8 +148,8 @@ export function PracticeSettings({
             </SearchSelect>
             <span className="mt-1 block text-[12px] text-muted-foreground">
               As registered with the BHF, for example 014 General Medical
-              Practice. Diagnosis and tariff searches show this specialty's
-              codes first.
+              Practice. Claims use this discipline's tariff codes, and
+              diagnosis search shows its specialty's codes.
             </span>
           </label>
         </div>

@@ -15,12 +15,14 @@ import {
 } from "@/components/ui/command";
 import { ActionButton } from "@/components/action-feedback";
 import { useIcd10Search, type Icd10Entry } from "@/services/icd10";
-import { usePracticeSpecialty } from "@/services/tariff";
+import { usePracticeDiscipline } from "@/services/tariff";
 
 /**
  * Search the South African ICD-10 list (MIT) on the server and pick one code.
  * Only codes schemes accept can be chosen, so there is no free-text entry.
  * Codes that cannot be a main diagnosis are marked "Secondary only".
+ * When the practice's discipline has a specialty, only that specialty's codes are
+ * listed until the user asks for all codes.
  */
 export function Icd10Picker({
   value,
@@ -42,9 +44,9 @@ export function Icd10Picker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState<Icd10Entry | null>(null);
-  // Codes in the practice's specialty (from its BHF discipline) come first.
-  const specialty = usePracticeSpecialty();
-  const { items, isLoading, isError } = useIcd10Search(query, { specialty });
+  // Only codes in the practice's specialty (from its BHF discipline), unless asked for all.
+  const scope = useIcd10Scope();
+  const { items, isLoading, isError } = useIcd10Search(query, scope.search);
   const results = items.filter((item) => !exclude.includes(item.code));
   const current = chosen?.code === value ? chosen : null;
 
@@ -59,6 +61,8 @@ export function Icd10Picker({
   if (query.trim()) {
     if (isError) empty = "Codes could not be loaded. Try again.";
     else if (isLoading) empty = "Searching...";
+    else if (scope.only)
+      empty = `No ${scope.label} codes match. Show all codes to search the whole list.`;
     else empty = "No ICD-10 codes match.";
   }
 
@@ -130,8 +134,61 @@ export function Icd10Picker({
               ))}
             </CommandGroup>
           </CommandList>
+          <Icd10ScopeBar scope={scope} className="border-t border-border" />
         </Command>
       </PopoverContent>
     </Popover>
+  );
+}
+
+export type Icd10Scope = {
+  /** The practice's ICD-10 specialty label, or "" for disciplines that see every code. */
+  label: string;
+  only: boolean;
+  setOnly: (only: boolean) => void;
+  search: { specialty?: string; only: boolean };
+};
+
+/** Whether ICD-10 search is limited to the practice's specialty. It is, by default,
+ * when the practice's BHF discipline has one (general practice has none). */
+export function useIcd10Scope(): Icd10Scope {
+  const discipline = usePracticeDiscipline();
+  const [all, setAll] = useState(false);
+  const specialty = discipline?.specialty ?? undefined;
+  const only = Boolean(specialty) && !all;
+  return {
+    label: discipline?.specialtyLabel ?? "",
+    only,
+    setOnly: (value) => setAll(!value),
+    search: { specialty, only },
+  };
+}
+
+/** One line saying which codes the search covers, with a switch to the other. */
+export function Icd10ScopeBar({
+  scope,
+  className = "",
+}: {
+  scope: Icd10Scope;
+  className?: string;
+}) {
+  if (!scope.label) return null;
+  return (
+    <div
+      className={`flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-[12px] text-muted-foreground ${className}`}
+    >
+      <span>
+        {scope.only
+          ? `Showing ${scope.label} codes only`
+          : "Showing every ICD-10 code"}
+      </span>
+      <button
+        type="button"
+        className="font-medium text-blue hover:underline"
+        onClick={() => scope.setOnly(!scope.only)}
+      >
+        {scope.only ? "Show all codes" : `Only ${scope.label}`}
+      </button>
+    </div>
   );
 }

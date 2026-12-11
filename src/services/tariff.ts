@@ -260,11 +260,16 @@ export function useDisciplines() {
   });
 }
 
-/** The ICD-10 specialty that matches the signed-in practice's BHF discipline, if any. */
-export function usePracticeSpecialty(): string | undefined {
+/** The signed-in practice's BHF discipline, if it has set one. */
+export function usePracticeDiscipline(): Discipline | undefined {
   const tenant = useCurrentTenant();
   const disciplines = useDisciplines();
   const code = tenant?.bhfDiscipline;
   if (!code) return undefined;
-  return disciplines.data?.find((d) => d.code === code)?.specialty ?? undefined;
+  return disciplines.data?.find((d) => d.code === code);
+}
+
+/** The ICD-10 specialty that matches the signed-in practice's BHF discipline, if any. */
+export function usePracticeSpecialty(): string | undefined {
+  return usePracticeDiscipline()?.specialty ?? undefined;
 }

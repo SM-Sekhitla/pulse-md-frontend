@@ -26,7 +26,7 @@ export type Icd10Specialty = { key: string; label: string };
 
 export const icd10Service = {
   async search(
-    params: { q?: string; specialty?: string; limit?: number },
+    params: { q?: string; specialty?: string; only?: boolean; limit?: number },
     signal?: AbortSignal,
   ) {
     const { data } = await API.get<{ edition: string; items: Icd10Entry[] }>(
@@ -110,7 +110,8 @@ export const icd10Admin = {
 /** Codes matching what the user typed, fetched 200 ms after they stop typing. */
 export function useIcd10Search(
   query: string,
-  options: { specialty?: string; limit?: number } = {},
+  /** only: leave out codes outside the specialty. */
+  options: { specialty?: string; only?: boolean; limit?: number } = {},
 ) {
   const [debounced, setDebounced] = useState(query.trim());
   useEffect(() => {
@@ -118,10 +119,14 @@ export function useIcd10Search(
     return () => clearTimeout(timer);
   }, [query]);
   const { specialty, limit = 20 } = options;
+  const only = Boolean(specialty && options.only);
   const result = useQuery({
-    queryKey: ["icd10", debounced, specialty ?? "", limit],
+    queryKey: ["icd10", debounced, specialty ?? "", only, limit],
     queryFn: ({ signal }) =>
-      icd10Service.search({ q: debounced, specialty, limit }, signal),
+      icd10Service.search(
+        { q: debounced, specialty, limit, ...(only ? { only } : {}) },
+        signal,
+      ),
     enabled: debounced.length > 0,
     staleTime: Infinity, // the code list only changes with a backend release
     placeholderData: keepPreviousData,

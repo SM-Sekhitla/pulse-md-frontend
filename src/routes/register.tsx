@@ -20,6 +20,7 @@ import API, { getApiErrorMessage } from "@/utils/api";
 import "./register.css";
 import { toast } from "sonner";
 import { SA_PROVINCES } from "@/lib/sa-suburbs";
+import { useDisciplines } from "@/services/tariff";
 
 export const Route = createFileRoute("/register")({ component: RegisterPage });
 
@@ -91,6 +92,7 @@ function RegisterPage() {
     province: "",
     hpcsa: "",
     bhf: "",
+    bhfDiscipline: "",
     vat: "",
     title: "Dr",
     firstName: "",
@@ -113,6 +115,7 @@ function RegisterPage() {
       if (!form.practiceName.trim()) return "Enter the practice name.";
       if (!/^[0-9]{7}$/.test(form.bhf))
         return "Enter a BHF number containing exactly 7 digits.";
+      if (!form.bhfDiscipline) return "Select your practice discipline.";
       if (!form.hpcsa.trim()) return "Enter the HPCSA practice number.";
       if (!form.address.trim()) return "Enter the physical address.";
       if (!form.province) return "Select a province.";
@@ -159,6 +162,7 @@ function RegisterPage() {
             practiceName: form.practiceName.trim(),
             hpcsa: form.hpcsa.trim(),
             bhf: form.bhf,
+            bhfDiscipline: form.bhfDiscipline,
             vat: form.vat.trim() || null,
             email: form.email.trim().toLowerCase(),
             phone: form.phone.trim(),
@@ -305,6 +309,10 @@ function RegisterPage() {
                     inputMode="numeric"
                     value={form.bhf}
                     onChange={set("bhf")}
+                  />
+                  <DisciplineInput
+                    value={form.bhfDiscipline}
+                    onChange={set("bhfDiscipline")}
                   />
                   <AddressAutocomplete
                     value={form.address}
@@ -550,6 +558,48 @@ function Input({
         onChange={(e) => onChange(e.target.value)}
         className="mt-1.5 block w-full rounded-md border border-border bg-white px-3 py-2.5 text-[13.5px] outline-none focus:border-blue"
       />
+    </label>
+  );
+}
+
+/** The practice's BHF discipline: decides which tariff and ICD-10 codes it works with. */
+function DisciplineInput({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const disciplines = useDisciplines();
+  return (
+    <label className="block">
+      <span className="text-[12.5px] font-medium text-navy">
+        Practice discipline
+      </span>
+      <SearchSelect
+        aria-label="Practice discipline"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        searchPlaceholder="Search, e.g. 014 or general"
+        className="mt-1.5 block w-full rounded-md border border-border bg-white px-3 py-2.5 text-[13.5px] outline-none focus:border-blue"
+      >
+        <option value="">
+          {disciplines.isPending
+            ? "Loading disciplines..."
+            : disciplines.isError
+              ? "Disciplines could not be loaded"
+              : "Select your discipline"}
+        </option>
+        {(disciplines.data ?? []).map((d) => (
+          <option key={d.code} value={d.code}>
+            {d.code} {d.description}
+          </option>
+        ))}
+      </SearchSelect>
+      <span className="mt-1 block text-[11.5px] text-muted-foreground">
+        From your BHF registration. Claims use the tariff and diagnosis codes
+        of this discipline.
+      </span>
     </label>
   );
 }
