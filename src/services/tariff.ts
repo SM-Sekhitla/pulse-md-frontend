@@ -186,6 +186,50 @@ export const tariffAdmin = {
   },
 };
 
+/** A BHF discipline as the admin Disciplines page shows it. */
+export type DisciplineUsage = {
+  code: string;
+  description: string;
+  /** False for disciplines that tariff files or practices name but Medilink's list lacks. */
+  inBhfList: boolean;
+  specialty: string | null;
+  specialtyLabel: string | null;
+  tariffCodes: number;
+  activeTariffCodes: number;
+  tariffCodesWithoutRate: number;
+  practices: number;
+};
+
+export type DisciplineOverview = {
+  defaultDiscipline: string;
+  practicesWithoutDiscipline: number;
+  tariffCodesForAll: number;
+  items: DisciplineUsage[];
+};
+
+export type DisciplinePractice = {
+  id: string;
+  name: string;
+  slug: string;
+  bhf: string;
+  /** True when the practice has no discipline set and is treated as the default. */
+  byDefault: boolean;
+};
+
+/** Super-admin view of the BHF disciplines. Read only. */
+export const disciplineAdmin = {
+  async list() {
+    const { data } = await API.get<DisciplineOverview>("/admin/disciplines");
+    return data;
+  },
+  async practices(code: string) {
+    const { data } = await API.get<{ items: DisciplinePractice[]; more: boolean }>(
+      `/admin/disciplines/${encodeURIComponent(code)}/practices`,
+    );
+    return data;
+  },
+};
+
 /** Tariff codes matching what the user typed, fetched 200 ms after they stop typing. */
 export function useTariffSearch(query: string, limit = 20) {
   const [debounced, setDebounced] = useState(query.trim());

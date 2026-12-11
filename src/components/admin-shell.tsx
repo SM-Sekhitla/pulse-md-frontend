@@ -6,6 +6,7 @@ import { Link, useNavigate, useRouterState } from "@/lib/router-compat";
 import {
   Activity,
   ArrowUpRight,
+  BriefcaseMedical,
   Building2,
   CalendarDays,
   ChevronLeft,
@@ -62,6 +63,7 @@ const NAV = [
       { to: "/admin/medical-aid", label: "Medical aids", icon: HeartPulse },
       { to: "/admin/icd10", label: "ICD-10 codes", icon: Stethoscope },
       { to: "/admin/tariff-codes", label: "Tariff codes", icon: Receipt },
+      { to: "/admin/disciplines", label: "Disciplines", icon: BriefcaseMedical },
       { to: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
       { to: "/admin/audit", label: "Audit log", icon: ScrollText },
       { to: "/admin/logs", label: "System logs", icon: FileText },
@@ -92,6 +94,8 @@ const DESCRIPTIONS: Record<string, string> = {
     "Browse the South African ICD-10 list that diagnoses and claims are checked against.",
   "/admin/tariff-codes":
     "Keep the tariff codes practices bill from, and that claims are checked against, accurate.",
+  "/admin/disciplines":
+    "See each BHF practice discipline and how practices, tariff codes and diagnoses use it.",
   "/admin/subscriptions":
     "Keep practice plans and estimated subscription revenue in view.",
   "/admin/audit":

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
-import { createFileRoute } from "@/lib/router-compat";
+import { createFileRoute, useRouterState } from "@/lib/router-compat";
 import { AdminShell } from "@/components/admin-shell";
 import { AdminPagination } from "@/components/admin-pagination";
 import { ActionButton } from "@/components/action-feedback";
@@ -54,7 +54,11 @@ function TariffAdminPage() {
   const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
-  const [discipline, setDiscipline] = useState(ANY);
+  // ?discipline=014 opens the list filtered, e.g. from the Disciplines page.
+  const linked = useRouterState({
+    select: (s) => new URLSearchParams(s.location.search).get("discipline"),
+  });
+  const [discipline, setDiscipline] = useState(linked ?? ANY);
   const [status, setStatus] = useState<TariffStatus>("");
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<TariffEntry | "new" | null>(null);
