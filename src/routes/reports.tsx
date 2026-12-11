@@ -564,7 +564,7 @@ function DataTable({
 }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="min-w-full text-[12.5px]">
+      <table className="w-full text-[12.5px]">
         <thead className="bg-surface text-left">
           <tr>
             {headings.map((heading) => (

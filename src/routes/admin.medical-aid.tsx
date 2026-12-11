@@ -157,7 +157,7 @@ function MedicalAidAdminPage() {
       </div>
 
       <div className="mt-4 overflow-x-auto rounded-lg border border-border">
-        <table className="min-w-full text-[13px]">
+        <table className="w-full text-[13px]">
           <thead className="bg-surface text-left">
             <tr>
               {["Code", "Scheme name", "Administrator", "Membership check", "Claim route", "Status", ""].map((h) => (

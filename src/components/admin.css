@@ -433,6 +433,7 @@
   overflow-x: auto;
 }
 .admin-main table {
+  width: 100%;
   min-width: 640px;
   border-collapse: collapse;
 }

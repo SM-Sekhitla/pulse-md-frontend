@@ -617,7 +617,7 @@ function BillingTab({
     );
   return (
     <div className="pulse-card overflow-hidden">
-      <table className="min-w-full text-[13px]">
+      <table className="w-full text-[13px]">
         <thead className="bg-surface text-left">
           <tr>
             <th className="px-5 py-2.5 label-caps">Invoice</th>

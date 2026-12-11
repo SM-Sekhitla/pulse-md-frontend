@@ -194,7 +194,7 @@ function Billing() {
               </ActionButton>
             </div>
             <div className="overflow-x-auto">
-              <table className="min-w-full text-[13px]">
+              <table className="w-full text-[13px]">
                 <thead className="bg-surface text-left">
                   <tr>
                     {[
@@ -825,7 +825,7 @@ function TariffEditor({
         </p>
       </div>
       <div className="mt-3 overflow-x-auto rounded-lg border border-border">
-        <table className="min-w-full text-[12.5px]">
+        <table className="w-full text-[12.5px]">
           <thead className="bg-surface text-left">
             <tr>
               {["Tariff code", "Description", "Qty", "Rate", "Amount", ""].map(
@@ -1197,7 +1197,7 @@ function InvoiceDetailModal({
 
           <div className="mt-5">
             <Label>Diagnosis</Label>
-            <table className="mt-2 min-w-full text-[12.5px]">
+            <table className="mt-2 w-full text-[12.5px]">
               <tbody>
                 {(invoice.icd10Codes ?? []).map((code) => (
                   <tr key={code.code} className="border-t border-border">
@@ -1215,7 +1215,7 @@ function InvoiceDetailModal({
 
           <div className="mt-5">
             <Label>Procedure / tariff codes</Label>
-            <table className="mt-2 min-w-full text-[12.5px]">
+            <table className="mt-2 w-full text-[12.5px]">
               <thead className="bg-surface text-left">
                 <tr>
                   {["Tariff code", "Description", "Qty", "Rate", "Amount"].map(

@@ -240,7 +240,7 @@ export function ClaimsPanel() {
             ) : (
               <>
                 <div className="overflow-x-auto">
-                  <table>
+                  <table className="w-full">
                     <thead>
                       <tr>
                         {[

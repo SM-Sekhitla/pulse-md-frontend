@@ -111,7 +111,7 @@ function PatientsList() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full text-[13px]">
+          <table className="w-full text-[13px]">
             <thead className="bg-surface text-left">
               <tr>
                 <Th>Patient</Th>

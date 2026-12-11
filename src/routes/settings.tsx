@@ -209,7 +209,7 @@ function MedicalAidSchemesPanel({
       </div>
 
       <div className="mt-4 overflow-hidden rounded-lg border border-border">
-        <table className="min-w-full text-[13px]">
+        <table className="w-full text-[13px]">
           <thead className="bg-surface text-left">
             <tr>
               {[

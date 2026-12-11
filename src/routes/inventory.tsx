@@ -77,7 +77,7 @@ function Inventory() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full text-[13px]">
+          <table className="w-full text-[13px]">
             <thead className="bg-surface text-left">
               <tr>
                 <Th>Product</Th><Th>Category</Th><Th>SKU</Th><Th>Stock</Th><Th>Reorder at</Th>
