@@ -294,6 +294,9 @@ const DataContextBridge = ({
         approveTenant:
           tenantCtx.approveTenant,
 
+        setBhfVerified:
+          tenantCtx.setBhfVerified,
+
         rejectTenant:
           tenantCtx.rejectTenant,
 

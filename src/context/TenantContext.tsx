@@ -84,7 +84,10 @@ interface TenantContextType {
 
   updateTenantPlan: (id: string, plan: Plan) => Promise<Tenant | null>;
 
-  approveTenant: (id: string) => Promise<Tenant | null>;
+  /** bhfVerified: the admin confirms they checked the BHF number on the PCNS site. */
+  approveTenant: (id: string, bhfVerified?: boolean) => Promise<Tenant | null>;
+
+  setBhfVerified: (id: string, verified: boolean) => Promise<Tenant | null>;
 
   rejectTenant: (id: string, reason: string) => Promise<Tenant | null>;
 
@@ -267,9 +270,27 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const approveTenant = async (id: string): Promise<Tenant | null> => {
+  const setBhfVerified = async (
+    id: string,
+    verified: boolean,
+  ): Promise<Tenant | null> => {
     try {
-      const res = await API.patch(`/tenants/${id}/approve`);
+      const res = await API.patch(`/tenants/${id}/bhf-verified`, { verified });
+      const parsed = tenantSchema.parse(res.data);
+      queryClient.invalidateQueries({ queryKey: tenantKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: tenantKeys.detail(id) });
+      return parsed;
+    } catch {
+      return null;
+    }
+  };
+
+  const approveTenant = async (
+    id: string,
+    bhfVerified = false,
+  ): Promise<Tenant | null> => {
+    try {
+      const res = await API.patch(`/tenants/${id}/approve`, { bhfVerified });
 
       const parsed = tenantSchema.parse(res.data);
 
@@ -349,6 +370,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
         updateTenantPlan,
 
         approveTenant,
+        setBhfVerified,
         rejectTenant,
         suspendTenant,
 

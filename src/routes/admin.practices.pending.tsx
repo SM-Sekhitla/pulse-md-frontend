@@ -6,6 +6,7 @@ import { AdminShell } from "@/components/admin-shell";
 import { Badge } from "@/components/badge-pill";
 import { format, parseISO } from "date-fns";
 import { useData } from "@/context/AppDataProvider";
+import { ApprovePracticeDialog } from "@/components/bhf-verification";
 
 export const Route = createFileRoute("/admin/practices/pending")({
   component: Pending,
@@ -19,31 +20,28 @@ function Pending() {
   //const me = .user!;
   const rows = tenant.tenants.filter((t) => t.status === "pending_approval");
 
-  const approve = async (id: string, name: string) => {
-    if (
-      !/^[0-9]{7}$/.test(tenant.tenants.find((t) => t.id === id)?.bhf || "")
-    ) {
+  const [approving, setApproving] = useState<string | null>(null);
+  const approvingTenant = rows.find((t) => t.id === approving);
+
+  const approve = (id: string) => {
+    if (!/^[0-9]{7}$/.test(tenant.tenants.find((t) => t.id === id)?.bhf || "")) {
       toast.error("A valid 7-digit BHF number is required before approval.");
       return;
     }
-    if (
-      confirm(
-        `Approve ${name}? A temporary password will be generated and emailed to the GP.`,
-      )
-    ) {
-      //approveTenant(id, me);
-      const approved = await tenant.approveTenant(id);
-      if (!approved)
-        throw new Error(
-          "Practice approval failed. Review its details and try again.",
-        );
+    setApproving(id);
+  };
+  const confirmApprove = async (id: string, name: string, bhfVerified: boolean) => {
+    const approved = await tenant.approveTenant(id, bhfVerified);
+    if (!approved)
+      throw new Error(
+        "Practice approval failed. Review its details and try again.",
+      );
 
-      reload();
-      toast.success(`${name} approved`, {
-        description:
-          "The approval email with the temporary password is in the Email outbox.",
-      });
-    }
+    reload();
+    toast.success(`${name} approved`, {
+      description:
+        "The approval email with the temporary password is in the Email outbox.",
+    });
   };
   const reject = async (id: string, name: string) => {
     const reason = prompt(`Reject ${name}? Provide a reason:`);
@@ -83,6 +81,7 @@ function Pending() {
               <Th>GP</Th>
               <Th>HPCSA</Th>
               <Th>BHF</Th>
+              <Th>Verified</Th>
               <Th>Plan</Th>
               <Th>Registered</Th>
               <Th className="text-right">Action</Th>
@@ -116,6 +115,13 @@ function Pending() {
                     {t.bhf || "Missing, review practice"}
                   </Td>
                   <Td>
+                    {t.bhfVerifiedAt ? (
+                      <Badge variant="success">Verified</Badge>
+                    ) : (
+                      <span className="text-muted-foreground">Not yet</span>
+                    )}
+                  </Td>
+                  <Td>
                     <Badge variant="blue">{t.plan}</Badge>
                   </Td>
                   <Td className="text-muted-foreground">
@@ -125,7 +131,7 @@ function Pending() {
                   </Td>
                   <Td className="text-right">
                     <ActionButton
-                      onClick={() => approve(t.id, t.name)}
+                      onClick={() => approve(t.id)}
                       className="mr-2 rounded-md bg-success px-3 py-1.5 text-[12.5px] font-medium text-white hover:opacity-90"
                     >
                       Approve
@@ -143,6 +149,16 @@ function Pending() {
           </tbody>
         </table>
       </div>
+      {approvingTenant && (
+        <ApprovePracticeDialog
+          practice={approvingTenant}
+          email={approvingTenant.owner?.email}
+          onClose={() => setApproving(null)}
+          onApprove={(verified) =>
+            confirmApprove(approvingTenant.id, approvingTenant.name, verified)
+          }
+        />
+      )}
     </AdminShell>
   );
 }

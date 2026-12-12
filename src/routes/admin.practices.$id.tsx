@@ -16,6 +16,7 @@ import { Copy, Check, KeyRound, NotebookPen, Trash2 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useData } from "@/context/AppDataProvider";
 import { useAuth } from "@/context/AuthContext";
+import { ApprovePracticeDialog, PCNS_VERIFY_URL } from "@/components/bhf-verification";
 import { ImpersonatePracticeButton } from "@/components/impersonate-practice-dialog";
 
 export const Route = createFileRoute("/admin/practices/$id")({
@@ -36,6 +37,7 @@ function PracticeDetail() {
   const navigate = useNavigate();
   const [, refresh] = useState(0);
   const reload = () => refresh((x) => x + 1);
+  const [approving, setApproving] = useState(false);
   const { tenant, patient, user } = useData();
   const t = tenant.tenants.find((x) => x.id === id);
   if (!t)
@@ -58,22 +60,26 @@ function PracticeDetail() {
     (p) => !p.tenantId || p.tenantId === t.id,
   ).length;
 
-  const approve = async () => {
+  const approve = () => {
     if (!/^[0-9]{7}$/.test(t.bhf || "")) {
       toast.error("A valid 7-digit BHF number is required before approval.");
       return;
     }
-    if (
-      confirm(`Approve ${t.name} and send access email to ${owner?.email}?`)
-    ) {
-      //approveTenant(t.id, me);
-      const approved = await tenant.approveTenant(t.id);
-      if (!approved)
-        throw new Error(
-          "Practice approval failed. Review its details and try again.",
-        );
-      reload();
-    }
+    setApproving(true);
+  };
+  const confirmApprove = async (bhfVerified: boolean) => {
+    const approved = await tenant.approveTenant(t.id, bhfVerified);
+    if (!approved)
+      throw new Error(
+        "Practice approval failed. Review its details and try again.",
+      );
+    reload();
+  };
+  const setVerified = async (verified: boolean) => {
+    const updated = await tenant.setBhfVerified(t.id, verified);
+    if (!updated) throw new Error("Could not update the BHF verification.");
+    toast.success(verified ? "BHF number marked as verified" : "BHF number marked as not verified");
+    reload();
   };
   const reject = async () => {
     const r = prompt("Reason for rejection:");
@@ -175,6 +181,36 @@ function PracticeDetail() {
                 value={t.bhf || "Missing, correction required"}
                 mono
               />
+              <div className="flex items-center justify-between gap-3 border-b border-border/60 py-1.5">
+                <span className="text-muted-foreground">BHF verified</span>
+                <span className="flex items-center gap-2">
+                  {t.bhfVerifiedAt ? (
+                    <span
+                      title={t.bhfVerifiedBy ? `By ${t.bhfVerifiedBy}` : undefined}
+                    >
+                      Yes, {format(parseISO(t.bhfVerifiedAt), "d MMM yyyy")}
+                    </span>
+                  ) : (
+                    <>
+                      <span>No</span>
+                      <a
+                        href={PCNS_VERIFY_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[12px] text-blue hover:underline"
+                      >
+                        Look up on PCNS
+                      </a>
+                    </>
+                  )}
+                  <ActionButton
+                    onClick={() => setVerified(!t.bhfVerifiedAt)}
+                    className="rounded-md border border-border px-2 py-0.5 text-[12px] font-medium text-navy hover:bg-surface"
+                  >
+                    {t.bhfVerifiedAt ? "Unmark" : "Mark verified"}
+                  </ActionButton>
+                </span>
+              </div>
               <Row label="HPCSA" value={t.hpcsa || "-"} mono />
               <Row label="VAT" value={t.vat || "-"} mono />
               <Row
@@ -301,6 +337,14 @@ function PracticeDetail() {
           </div>
         </div>
       </div>
+      {approving && (
+        <ApprovePracticeDialog
+          practice={t}
+          email={owner?.email}
+          onClose={() => setApproving(false)}
+          onApprove={confirmApprove}
+        />
+      )}
     </AdminShell>
   );
 }

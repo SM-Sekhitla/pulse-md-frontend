@@ -127,6 +127,10 @@ export const tenantSchema = z
     approvedAt: apiDateTimeSchema.nullable().optional(),
     approvedBy: z.string().nullable().optional(),
 
+    // Set once an admin has looked the BHF number up on the PCNS site.
+    bhfVerifiedAt: apiDateTimeSchema.nullable().optional(),
+    bhfVerifiedBy: z.string().nullable().optional(),
+
     rejectionReason: z.string().nullable().optional(),
 
     suspendedAt: apiDateTimeSchema.nullable().optional(),
@@ -266,6 +270,10 @@ export const tenantOutSchema = z.preprocess(
 
       approvedAt: apiDateTimeSchema.nullable().optional(),
       approvedBy: z.string().nullable().optional(),
+
+      // Set once an admin has looked the BHF number up on the PCNS site.
+      bhfVerifiedAt: apiDateTimeSchema.nullable().optional(),
+      bhfVerifiedBy: z.string().nullable().optional(),
 
       rejectionReason: z.string().nullable().optional(),
 

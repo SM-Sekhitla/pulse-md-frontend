@@ -229,7 +229,13 @@ export interface DataContextType {
     ) => Promise<Tenant | null>;
 
     approveTenant: (
-      id: string
+      id: string,
+      bhfVerified?: boolean
+    ) => Promise<Tenant | null>;
+
+    setBhfVerified: (
+      id: string,
+      verified: boolean
     ) => Promise<Tenant | null>;
 
     rejectTenant: (

@@ -407,6 +407,12 @@ function PracticeDrawer({
         <DrawerCard icon={<Building2 size={15} />} title="Practice details">
           <DrawerRow label="Slug" value={t.slug} mono />
           <DrawerRow label="BHF number" value={t.bhf || "Missing"} mono />
+          <DrawerRow
+            label="BHF verified"
+            value={
+              t.bhfVerifiedAt ? `Yes, ${fmt(t.bhfVerifiedAt)}` : "Not yet"
+            }
+          />
           <DrawerRow label="HPCSA" value={t.hpcsa || "-"} mono />
           <DrawerRow label="VAT" value={t.vat || "-"} mono />
           <DrawerRow label="Registered" value={fmt(t.createdAt, true)} />
