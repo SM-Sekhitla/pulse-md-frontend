@@ -96,10 +96,6 @@ export const tenantSchema = z
     hpcsa: nullableString,
     bhf: nullableString,
     bhfDiscipline: nullableString,
-    // What Medilink claims are billed under; empty means the practice's own details.
-    billingSupplierName: nullableString,
-    billingSupplierBhf: nullableString,
-    billingSupplierHpcsa: nullableString,
     doctorsBillUnderPracticeBhf: z.boolean().nullable().optional(),
     vat: nullableString,
     companyProfile: nullableString,
@@ -197,10 +193,6 @@ export const tenantUpdateSchema = z.object({
     .regex(/^[0-9]{7}$/, "BHF number must contain exactly 7 digits")
     .optional(),
   bhfDiscipline: nullableString,
-  // What Medilink claims are billed under; empty means the practice's own details.
-  billingSupplierName: nullableString,
-  billingSupplierBhf: nullableString,
-  billingSupplierHpcsa: nullableString,
   doctorsBillUnderPracticeBhf: z.boolean().nullable().optional(),
   vat: nullableString,
   companyProfile: nullableString,
@@ -249,10 +241,6 @@ export const tenantOutSchema = z.preprocess(
       hpcsa: nullableString,
       bhf: nullableString,
       bhfDiscipline: nullableString,
-      // What Medilink claims are billed under; empty means the practice's own details.
-      billingSupplierName: nullableString,
-      billingSupplierBhf: nullableString,
-      billingSupplierHpcsa: nullableString,
       doctorsBillUnderPracticeBhf: z.boolean().nullable().optional(),
       vat: nullableString,
       companyProfile: nullableString,
