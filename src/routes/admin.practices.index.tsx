@@ -268,6 +268,7 @@ function PracticeDrawer({
   const owner = t.owner;
   const modules = t.enabledModules ?? [];
   const [copied, setCopied] = useState(false);
+  const [copiedLogin, setCopiedLogin] = useState(false);
   const medilink = useQuery({
     queryKey: ["admin-medilink-settings", t.id],
     queryFn: () => medilinkService.settings(t.id),
@@ -299,6 +300,17 @@ function PracticeDrawer({
       await navigator.clipboard.writeText(t.id);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
+  // Where this practice's staff sign in.
+  const loginPath = `/practice/${t.slug}/login`;
+  const copyLogin = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${loginPath}`);
+      setCopiedLogin(true);
+      setTimeout(() => setCopiedLogin(false), 1500);
     } catch {
       /* clipboard unavailable */
     }
@@ -353,6 +365,26 @@ function PracticeDrawer({
           >
             {copied ? <Check size={14} /> : <Copy size={14} />}
             {copied ? "Copied" : "Copy"}
+          </button>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-dashed border-border bg-white px-3 py-2">
+          <div className="min-w-0">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Login link
+            </div>
+            <div className="truncate font-mono text-[12px] text-navy" title={loginPath}>
+              {loginPath}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={copyLogin}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-[12px] font-medium text-navy hover:bg-surface"
+            aria-label="Copy login link"
+          >
+            {copiedLogin ? <Check size={14} /> : <Copy size={14} />}
+            {copiedLogin ? "Copied" : "Copy"}
           </button>
         </div>
       </header>
