@@ -182,7 +182,11 @@ export function ConsultationRecorder({
           disabled={active || pending || disabled}
           onChange={(e) => setPermission(e.target.checked)}
         />
-        I have permission to record and save this consultation.
+        <span className="text-red-600" aria-hidden="true">
+          *{" "}
+        </span>
+        I have permission to record and save this consultation (required to
+        record).
       </label>
       <ActionButton
         className="gp-button gp-button-yellow"

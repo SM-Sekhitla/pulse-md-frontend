@@ -183,8 +183,11 @@ export function VoiceNotes({
           disabled={active || starting || disabled}
           onChange={(e) => setPermission(e.target.checked)}
         />
-        I have permission to dictate this information. Browser speech
-        recognition may send audio to its transcription service.
+        <span className="text-red-600" aria-hidden="true">
+          *{" "}
+        </span>
+        I have permission to dictate this information (required to dictate).
+        Browser speech recognition may send audio to its transcription service.
       </label>
       <div className="flex gap-3 items-center">
         <ActionButton

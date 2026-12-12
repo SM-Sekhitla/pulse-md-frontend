@@ -100,6 +100,8 @@ function Consultation({ id }: { id: string }) {
   latestNotes.current = notes;
   const [recording, setRecording] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  // The server refuses to complete a consultation with no clinical notes at all.
+  const hasNotes = fields.some((field) => notes[field].trim());
   const [loading, setLoading] = useState(true);
   const dirty = session && JSON.stringify(notes) !== saved;
   const guarded = useRef(false);
@@ -326,7 +328,14 @@ function Consultation({ id }: { id: string }) {
                         </ActionButton>
                         <ActionButton
                           className="gp-button gp-button-yellow"
-                          disabled={locked || recording || !!documentForm}
+                          disabled={
+                            locked || recording || !!documentForm || !hasNotes
+                          }
+                          title={
+                            hasNotes
+                              ? undefined
+                              : "Add notes to at least one section first"
+                          }
                           onClick={() => setConfirm(true)}
                         >
                           <CheckCircle size={15} /> Complete appointment
@@ -494,10 +503,25 @@ function Consultation({ id }: { id: string }) {
                     )}
                     <div className="consult-columns">
                       <section className="consult-notes">
+                        <p
+                          className={`text-[12.5px] ${hasNotes ? "text-muted-foreground" : "text-red-700"}`}
+                          role="note"
+                        >
+                          <span aria-hidden="true">* </span>
+                          Fill in at least one section below to complete the
+                          appointment.
+                        </p>
                         {fields.map((field) => (
                           <label key={field}>
                             {labels[field]}
+                            <span
+                              className="ml-0.5 text-red-600"
+                              aria-hidden="true"
+                            >
+                              *
+                            </span>
                             <textarea
+                              aria-required={!hasNotes}
                               rows={6}
                               value={notes[field]}
                               maxLength={30000}
