@@ -114,77 +114,105 @@ export function PracticeSettings({
           </div>
         ))
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {(Object.keys(form) as Array<keyof typeof form>).map((key) => (
-            <label className="text-sm" key={key}>
-              {
-                {
-                  name: "Practice name",
-                  address: "Physical address",
-                  province: "Province",
-                  hpcsa: "HPCSA practice number",
-                  bhf: "BHF number (required, 7 digits)",
-                  vat: "VAT number",
-                  companyProfile: "Practice description",
-                }[key]
-              }
-              <input
-                required={key === "name" || key === "bhf"}
-                pattern={key === "bhf" ? "[0-9]{7}" : undefined}
-                inputMode={key === "bhf" ? "numeric" : undefined}
-                maxLength={key === "bhf" ? 7 : undefined}
-                value={form[key]}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, [key]: e.target.value }))
-                }
-                className="mt-1 block w-full rounded-md border p-2"
-              />
-            </label>
-          ))}
-          <label className="text-sm sm:col-span-2">
-            BHF discipline (practice type)
-            <SearchSelect
-              value={discipline}
-              onChange={(e) => setDiscipline(e.target.value)}
-              aria-label="BHF discipline"
-              searchPlaceholder="Search disciplines..."
-              className="mt-1 block w-full rounded-md border p-2"
-            >
-              {!discipline && <option value="">Select a discipline</option>}
-              {(disciplines.data ?? []).map((d) => (
-                <option key={d.code} value={d.code}>
-                  {d.code} {d.description}
-                </option>
-              ))}
-            </SearchSelect>
-            <span className="mt-1 block text-[12px] text-muted-foreground">
-              As registered with the BHF, for example 014 General Medical
-              Practice. Claims use this discipline's tariff codes, and
-              diagnosis search shows its specialty's codes.
-            </span>
-          </label>
-          <label className="flex items-start gap-2 text-sm sm:col-span-2">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={doctorsShareBhf ?? true}
-              onChange={(e) => setDoctorsShareBhf(e.target.checked)}
+        <div className="space-y-6">
+          <section>
+            <SectionHeading
+              title="Practice details"
+              text="Used on sick notes and prescriptions, and for medical aid claims and membership checks."
             />
-            <span>
-              Our doctors bill claims under the practice BHF number
-              <span className="block text-[12px] text-muted-foreground">
-                Most practices do. Medical aid claims always use the practice
-                name and numbers above, and each doctor uses their own HPCSA
-                number, from their profile. Untick this only if each doctor has
-                their own BHF number; Pulse support then adds those for you.
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {(Object.keys(form) as Array<keyof typeof form>).map((key) => (
+                <label className="text-sm" key={key}>
+                  {
+                    {
+                      name: "Practice name",
+                      address: "Physical address",
+                      province: "Province",
+                      hpcsa: "HPCSA practice number",
+                      bhf: "BHF number (required, 7 digits)",
+                      vat: "VAT number",
+                      companyProfile: "Practice description",
+                    }[key]
+                  }
+                  <input
+                    required={key === "name" || key === "bhf"}
+                    pattern={key === "bhf" ? "[0-9]{7}" : undefined}
+                    inputMode={key === "bhf" ? "numeric" : undefined}
+                    maxLength={key === "bhf" ? 7 : undefined}
+                    value={form[key]}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, [key]: e.target.value }))
+                    }
+                    className="mt-1 block w-full rounded-md border p-2"
+                  />
+                </label>
+              ))}
+            </div>
+          </section>
+
+          <section className="border-t border-border pt-6">
+            <SectionHeading
+              title="Discipline"
+              text="As registered with the BHF, for example 014 General Medical Practice. Claims use this discipline's tariff codes, and diagnosis search shows its specialty's codes."
+            />
+            <label className="mt-3 block text-sm">
+              BHF discipline (practice type)
+              <SearchSelect
+                value={discipline}
+                onChange={(e) => setDiscipline(e.target.value)}
+                aria-label="BHF discipline"
+                searchPlaceholder="Search disciplines..."
+                className="mt-1 block w-full rounded-md border p-2"
+              >
+                {!discipline && <option value="">Select a discipline</option>}
+                {(disciplines.data ?? []).map((d) => (
+                  <option key={d.code} value={d.code}>
+                    {d.code} {d.description}
+                  </option>
+                ))}
+              </SearchSelect>
+            </label>
+          </section>
+
+          <section className="border-t border-border pt-6">
+            <SectionHeading
+              title="Medical aid claims"
+              text="Claims and membership checks always use the practice name, BHF and HPCSA numbers above."
+            />
+            <label className="mt-3 flex items-start gap-3 rounded-lg border border-border bg-surface p-3 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={doctorsShareBhf ?? true}
+                onChange={(e) => setDoctorsShareBhf(e.target.checked)}
+              />
+              <span>
+                <span className="font-medium">
+                  Our doctors bill under the practice BHF number
+                </span>
+                <span className="mt-0.5 block text-[12px] text-muted-foreground">
+                  Most practices do. Each doctor still uses their own HPCSA
+                  number, from their profile. Untick this only if each doctor
+                  has their own BHF number; Pulse support then adds those for
+                  you.
+                </span>
               </span>
-            </span>
-          </label>
+            </label>
+          </section>
         </div>
       )}
       <ActionButton type="submit" className="gp-button gp-button-yellow">
         Save changes
       </ActionButton>
     </ActionForm>
+  );
+}
+
+function SectionHeading({ title, text }: { title: string; text: string }) {
+  return (
+    <div>
+      <h3 className="text-[15px] font-semibold text-navy">{title}</h3>
+      <p className="mt-0.5 text-[12.5px] text-muted-foreground">{text}</p>
+    </div>
   );
 }
