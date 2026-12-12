@@ -552,14 +552,27 @@ function SettingsForm({
           >
             <section>
               <h3 className="font-semibold">Billing practice</h3>
+              <dl className="mt-3 grid gap-x-4 gap-y-1 rounded-md border border-border bg-surface p-3 text-sm sm:grid-cols-3">
+                <div>
+                  <dt className="text-xs text-muted-foreground">Name</dt>
+                  <dd>{settings.supplierName || "Not set"}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">BHF number</dt>
+                  <dd className="font-mono">{settings.supplierBhf || "Not set"}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">HPCSA number</dt>
+                  <dd className="font-mono">{settings.supplierHpcsa || "Not set"}</dd>
+                </div>
+                <p className="text-xs text-muted-foreground sm:col-span-3">
+                  The practice sets these itself in Settings, under Practice
+                  profile. They cannot be changed here.
+                </p>
+              </dl>
               <div className="mt-3 grid gap-4 sm:grid-cols-2">
                 {(
-                  [
-                    ["supplierName", "Supplier practice name", 40],
-                    ["supplierBhf", "Supplier BHF number", 7],
-                    ["supplierHpcsa", "Supplier HPCSA number", 13],
-                    ["wireVersion", "Medilink wire version", 4],
-                  ] as const
+                  [["wireVersion", "Medilink wire version", 4]] as const
                 ).map(([key, label, max]) => (
                   <label key={key} className="text-sm">
                     {label}
@@ -567,14 +580,8 @@ function SettingsForm({
                       className={input}
                       maxLength={max}
                       value={form[key]}
-                      pattern={
-                        key === "supplierBhf"
-                          ? "[0-9]{7}"
-                          : key === "wireVersion"
-                            ? "[A-Za-z0-9.]{1,4}"
-                            : undefined
-                      }
-                      required={key === "wireVersion" || key === "supplierBhf"}
+                      pattern="[A-Za-z0-9.]{1,4}"
+                      required
                       onChange={(e) =>
                         setForm({ ...form, [key]: e.target.value })
                       }
@@ -605,6 +612,34 @@ function SettingsForm({
                 Use the treating practitioner’s registered identifiers, which
                 may differ from the billing practice.
               </p>
+              {settings.doctorsBillUnderPracticeBhf ? (
+                <div className="mt-3 rounded-lg border border-border bg-surface p-3 text-sm">
+                  <p className="text-xs text-muted-foreground">
+                    This practice bills every doctor under its own BHF number,
+                    with each doctor’s HPCSA number from their profile. The
+                    practice chooses this in Settings, under Practice profile.
+                  </p>
+                  <ul className="mt-2 space-y-1">
+                    {settings.treatingProviders.map((p) => (
+                      <li key={p.userId} className="flex gap-3">
+                        <span className="flex-1">
+                          {providers.find((d) => d.id === p.userId)?.name ||
+                            p.userId}
+                        </span>
+                        <span className="font-mono">BHF {p.bhf}</span>
+                        <span className="font-mono">HPCSA {p.hpcsa}</span>
+                      </li>
+                    ))}
+                    {settings.treatingProviders.length === 0 && (
+                      <li className="text-muted-foreground">
+                        No active doctor has an HPCSA number on their profile
+                        yet.
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              ) : (
+                <>
               {form.treatingProviders.map((provider, index) => (
                 <div
                   key={index}
@@ -699,6 +734,8 @@ function SettingsForm({
               >
                 <Plus size={16} /> Add doctor
               </ActionButton>
+                </>
+              )}
             </section>
             <section>
               <h3 className="font-semibold">Medical aid routing overrides</h3>

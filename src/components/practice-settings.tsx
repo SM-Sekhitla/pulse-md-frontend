@@ -24,6 +24,16 @@ export function PracticeSettings({
     companyProfile: tenant.companyProfile || "",
   });
   const [discipline, setDiscipline] = useState(tenant.bhfDiscipline || "");
+  // What Medilink claims are billed under. Blank means the practice's own details above.
+  // null: never chosen, which the backend treats as on unless doctors already have their own profiles.
+  const [doctorsShareBhf, setDoctorsShareBhf] = useState<boolean | null>(
+    tenant.doctorsBillUnderPracticeBhf ?? null,
+  );
+  const [billing, setBilling] = useState({
+    name: tenant.billingSupplierName || "",
+    bhf: tenant.billingSupplierBhf || "",
+    hpcsa: tenant.billingSupplierHpcsa || "",
+  });
   const disciplines = useDisciplines();
   const [hours, setHours] = useState(
     tenant.workingHours?.length === 7
@@ -52,6 +62,8 @@ export function PracticeSettings({
         e.preventDefault();
         if (!hoursOnly && !/^[0-9]{7}$/.test(form.bhf))
           throw new Error("BHF number must contain exactly 7 digits.");
+        if (!hoursOnly && billing.bhf.trim() && !/^[0-9]{7}$/.test(billing.bhf.trim()))
+          throw new Error("The billing BHF number must contain exactly 7 digits.");
         if (!hoursOnly && !discipline)
           throw new Error("Select the practice's BHF discipline.");
         if (hours.some((h) => h.enabled && h.start >= h.end))
@@ -60,7 +72,17 @@ export function PracticeSettings({
           `/tenants/${tenant.id}/profile`,
           hoursOnly
             ? { workingHours: hours }
-            : { ...form, bhfDiscipline: discipline },
+            : {
+                ...form,
+                bhfDiscipline: discipline,
+                billingSupplierName: billing.name.trim() || null,
+                billingSupplierBhf: billing.bhf.trim() || null,
+                billingSupplierHpcsa: billing.hpcsa.trim() || null,
+                // Only sent once chosen, so an untouched setting stays as it is.
+                ...(doctorsShareBhf === null
+                  ? {}
+                  : { doctorsBillUnderPracticeBhf: doctorsShareBhf }),
+              },
         );
         await cache.invalidateQueries({ queryKey: ["tenants"] });
         toast.success("Practice settings saved.");
@@ -152,6 +174,74 @@ export function PracticeSettings({
               diagnosis search shows its specialty's codes.
             </span>
           </label>
+          <fieldset className="rounded-lg border border-border p-3 sm:col-span-2">
+            <legend className="px-1 text-sm font-medium">
+              Billing details for medical aid claims
+            </legend>
+            <p className="mb-3 text-[12px] text-muted-foreground">
+              Medical aid claims and membership checks use your practice name,
+              BHF and HPCSA numbers above. Only fill these in if your claims
+              are billed under a different practice or group number. Leave them
+              empty otherwise.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="text-sm">
+                Billing practice name
+                <input
+                  maxLength={40}
+                  value={billing.name}
+                  placeholder={form.name.slice(0, 40)}
+                  onChange={(e) =>
+                    setBilling((b) => ({ ...b, name: e.target.value }))
+                  }
+                  className="mt-1 block w-full rounded-md border p-2"
+                />
+              </label>
+              <label className="text-sm">
+                Billing BHF number
+                <input
+                  maxLength={7}
+                  inputMode="numeric"
+                  pattern="[0-9]{7}"
+                  value={billing.bhf}
+                  placeholder={form.bhf}
+                  onChange={(e) =>
+                    setBilling((b) => ({ ...b, bhf: e.target.value }))
+                  }
+                  className="mt-1 block w-full rounded-md border p-2"
+                />
+              </label>
+              <label className="text-sm">
+                Billing HPCSA number
+                <input
+                  maxLength={13}
+                  value={billing.hpcsa}
+                  placeholder={form.hpcsa}
+                  onChange={(e) =>
+                    setBilling((b) => ({ ...b, hpcsa: e.target.value }))
+                  }
+                  className="mt-1 block w-full rounded-md border p-2"
+                />
+              </label>
+            </div>
+            <label className="mt-3 flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={doctorsShareBhf ?? true}
+                onChange={(e) => setDoctorsShareBhf(e.target.checked)}
+              />
+              <span>
+                Our doctors bill claims under the practice BHF number
+                <span className="block text-[12px] text-muted-foreground">
+                  Most practices do. Each doctor still uses their own HPCSA
+                  number, from their profile. Untick this only if each doctor
+                  has their own BHF number; Pulse support then adds those for
+                  you.
+                </span>
+              </span>
+            </label>
+          </fieldset>
         </div>
       )}
       <ActionButton type="submit" className="gp-button gp-button-yellow">

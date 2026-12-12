@@ -20,6 +20,8 @@ export type MedilinkConfig = {
 };
 
 export type MedilinkSettings = MedilinkConfig & {
+  /** Doctors bill under the practice's BHF number; the practice chooses this itself. */
+  doctorsBillUnderPracticeBhf: boolean;
   credentialsPresent: boolean;
   authenticationEnabled: boolean;
   membershipChecksEnabled: boolean;
