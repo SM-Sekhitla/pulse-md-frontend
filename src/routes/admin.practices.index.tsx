@@ -305,10 +305,10 @@ function PracticeDrawer({
     }
   };
   // Where this practice's staff sign in.
-  const loginPath = `/practice/${t.slug}/login`;
+  const loginLink = `${window.location.origin}/practice/${t.slug}/login`;
   const copyLogin = async () => {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}${loginPath}`);
+      await navigator.clipboard.writeText(loginLink);
       setCopiedLogin(true);
       setTimeout(() => setCopiedLogin(false), 1500);
     } catch {
@@ -373,8 +373,8 @@ function PracticeDrawer({
             <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
               Login link
             </div>
-            <div className="truncate font-mono text-[12px] text-navy" title={loginPath}>
-              {loginPath}
+            <div className="truncate font-mono text-[12px] text-navy" title={loginLink}>
+              {loginLink}
             </div>
           </div>
           <button
