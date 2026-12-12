@@ -41,6 +41,15 @@ export const tariffService = {
     );
     return data.items;
   },
+  /** Which of these codes the practice's discipline has, with the rate to charge. */
+  async lookup(codes: string[]) {
+    const { data } = await API.post<{ items: PracticeTariff[] }>(
+      "/tariff-codes/lookup",
+      { codes },
+      { suppressErrorToast: true },
+    );
+    return data.items;
+  },
   async rates() {
     const { data } = await API.get<{ items: PracticeTariff[] }>(
       "/tariff-codes/rates",

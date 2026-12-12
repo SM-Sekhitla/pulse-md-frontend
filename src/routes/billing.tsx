@@ -15,6 +15,8 @@ import type { Icd10Code } from "@/lib/medical-aid";
 import { TariffPicker } from "@/components/tariff-picker";
 import { Icd10ScopeBar, useIcd10Scope } from "@/components/icd10-picker";
 import { icdCodesUsed, suggestIcdCodes } from "@/lib/icd-suggestions";
+import { suggestTariffCodes, tariffCodesUsed } from "@/lib/tariff-suggestions";
+import { tariffService } from "@/services/tariff";
 import {
   icd10Service,
   useIcd10Search,
@@ -802,6 +804,52 @@ function TariffEditor({
   const vat = vatEnabled ? subtotal * 0.15 : 0;
   const total = subtotal + vat;
 
+  // Codes this practice bills most, that its discipline still lists (older invoices can
+  // carry codes that were retired), topped up from the codes it has set its own rate for.
+  const { invoice: invoiceData } = useData();
+  const usedCodes = useMemo(
+    () => tariffCodesUsed(invoiceData.invoices),
+    [invoiceData.invoices],
+  );
+  const validUsed = useQuery({
+    queryKey: ["tariff-lookup", usedCodes],
+    queryFn: () => tariffService.lookup(usedCodes),
+    enabled: usedCodes.length > 0,
+    staleTime: 60_000,
+  });
+  const ratedCodes = useQuery({
+    queryKey: ["tariff-rates"],
+    queryFn: tariffService.rates,
+    staleTime: 60_000,
+  });
+  const suggested = useMemo(
+    () =>
+      suggestTariffCodes(
+        invoiceData.invoices,
+        new Map((validUsed.data ?? []).map((entry) => [entry.code, entry])),
+        {
+          exclude: tariffs.map((row) => row.code),
+          fallback: ratedCodes.data ?? [],
+        },
+      ),
+    [invoiceData.invoices, validUsed.data, ratedCodes.data, tariffs],
+  );
+  const addCode = (entry: {
+    code: string;
+    description: string;
+    rate: number | null;
+  }) =>
+    onChange([
+      ...tariffs,
+      {
+        code: entry.code,
+        description: entry.description,
+        rate: entry.rate ?? 0,
+        quantity: 1,
+        amount: entry.rate ?? 0,
+      },
+    ]);
+
   const updateRow = (
     index: number,
     patch: Partial<(typeof tariffs)[number]>,
@@ -827,6 +875,32 @@ function TariffEditor({
           consultation.
         </p>
       </div>
+      {suggested.length > 0 && (
+        <div className="mt-2">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Frequently used by your practice
+          </div>
+          <div className="mt-1.5 flex flex-wrap gap-2">
+            {suggested.map((entry) => (
+              <ActionButton
+                key={entry.code}
+                type="button"
+                title={`${entry.description}${entry.rate ? `, ${formatZAR(entry.rate)}` : ""}`}
+                onClick={() => addCode(entry)}
+                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-white px-3 py-1 text-[12.5px] hover:border-blue hover:bg-blue-tint"
+              >
+                <Plus className="h-3 w-3 shrink-0 text-blue" />
+                <span className="font-mono font-semibold text-navy">
+                  {entry.code}
+                </span>
+                <span className="truncate text-muted-foreground">
+                  {entry.description}
+                </span>
+              </ActionButton>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="mt-3 overflow-x-auto rounded-lg border border-border">
         <table className="w-full text-[12.5px]">
           <thead className="bg-surface text-left">
@@ -918,18 +992,7 @@ function TariffEditor({
         className="mt-3"
         label={tariffs.length ? "Add another code" : "Add tariff code"}
         exclude={tariffs.map((row) => row.code)}
-        onSelect={(entry) =>
-          onChange([
-            ...tariffs,
-            {
-              code: entry.code,
-              description: entry.description,
-              rate: entry.rate ?? 0,
-              quantity: 1,
-              amount: entry.rate ?? 0,
-            },
-          ])
-        }
+        onSelect={addCode}
       />
       <div className="mt-4 flex flex-col items-end gap-1 text-[13px]">
         {vatAllowed ? (
