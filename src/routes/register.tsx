@@ -9,12 +9,9 @@ import {
   ArrowRight,
   ArrowLeft,
   Stethoscope,
-  Sparkles,
   ClipboardCheck,
   Building2,
   Check,
-  Clock,
-  Upload,
 } from "lucide-react";
 import API, { getApiErrorMessage } from "@/utils/api";
 import "./register.css";
@@ -27,24 +24,13 @@ export const Route = createFileRoute("/register")({ component: RegisterPage });
 const STEP_DESCRIPTIONS = [
   "Your practice details",
   "Introduce your practitioner",
-  "Set your availability",
-  "Make it your own",
   "Find the right fit",
 ];
-const STEP_ICONS = [Building2, Stethoscope, Clock, Sparkles, ClipboardCheck];
+const STEP_ICONS = [Building2, Stethoscope, ClipboardCheck];
 
-const STEPS = ["Practice", "Profile", "Hours", "Branding", "Plan"];
+const STEPS = ["Practice", "Profile", "Plan"];
 const PLANS = ["Starter", "Growth", "Enterprise"] as Plan[];
 const TITLES = ["Dr", "Prof", "Mr", "Ms", "Mrs"];
-const DAYS = [
-  { key: "mon", label: "Monday", short: "Mon" },
-  { key: "tue", label: "Tuesday", short: "Tue" },
-  { key: "wed", label: "Wednesday", short: "Wed" },
-  { key: "thu", label: "Thursday", short: "Thu" },
-  { key: "fri", label: "Friday", short: "Fri" },
-  { key: "sat", label: "Saturday", short: "Sat" },
-  { key: "sun", label: "Sunday", short: "Sun" },
-] as const;
 const PLAN_DETAILS: Record<
   Plan,
   { price: string; blurb: string; features: string[] }
@@ -66,22 +52,6 @@ const PLAN_DETAILS: Record<
   },
 };
 
-type WorkingHour = {
-  key: (typeof DAYS)[number]["key"];
-  label: string;
-  short: string;
-  enabled: boolean;
-  start: string;
-  end: string;
-};
-
-const INITIAL_HOURS: WorkingHour[] = DAYS.map((day, index) => ({
-  ...day,
-  enabled: index < 5,
-  start: "08:00",
-  end: "17:00",
-}));
-
 function RegisterPage() {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
@@ -100,12 +70,7 @@ function RegisterPage() {
     email: "",
     phone: "",
     plan: "Growth" as Plan,
-    companyProfile: "",
-    logoName: "",
-    logoDataUrl: "",
   });
-  const [hours, setHours] = useState<WorkingHour[]>(INITIAL_HOURS);
-  const [logoPreview, setLogoPreview] = useState("");
   const set = (k: keyof typeof form) => (v: string) =>
     setForm((f) => ({ ...f, [k]: v }));
   const [submitting, setSubmitting] = useState(false);
@@ -128,15 +93,7 @@ function RegisterPage() {
       }
       if (!form.phone.trim()) return "Enter a phone number.";
     }
-    if (step === 2) {
-      if (!hours.some((day) => day.enabled)) {
-        return "Add at least one day patients can book.";
-      }
-      if (hours.some((day) => day.enabled && day.start >= day.end)) {
-        return "Make sure every enabled day has an end time after the start time.";
-      }
-    }
-    if (step === 4 && !form.plan) return "Choose a plan.";
+    if (step === 2 && !form.plan) return "Choose a plan.";
     return "";
   };
 
@@ -166,12 +123,6 @@ function RegisterPage() {
             vat: form.vat.trim() || null,
             email: form.email.trim().toLowerCase(),
             phone: form.phone.trim(),
-            workingHours: hours,
-            branding: {
-              companyProfile: form.companyProfile.trim(),
-              logoName: form.logoName || null,
-              logoDataUrl: form.logoDataUrl || null,
-            },
           },
           {
             headers: {
@@ -276,7 +227,7 @@ function RegisterPage() {
             role="progressbar"
             aria-label="Registration progress"
             aria-valuemin={0}
-            aria-valuemax={5}
+            aria-valuemax={STEPS.length}
             aria-valuenow={step + 1}
           >
             <span style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
@@ -377,43 +328,7 @@ function RegisterPage() {
                 </Grid>
               </Section>
             )}
-            {step === 2 && <HoursStep hours={hours} onChange={setHours} />}
-            {step === 3 && (
-              <BrandingStep
-                companyProfile={form.companyProfile}
-                logoName={form.logoName}
-                logoPreview={logoPreview}
-                onProfileChange={set("companyProfile")}
-                onLogoChange={(file) => {
-                  if (!file) return;
-                  if (
-                    !["image/png", "image/jpeg", "image/webp"].includes(
-                      file.type,
-                    )
-                  ) {
-                    setError("Choose a PNG, JPG or WebP logo.");
-                    return;
-                  }
-                  if (file.size > 2 * 1024 * 1024) {
-                    setError("Choose a logo smaller than 2 MB.");
-                    return;
-                  }
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    const dataUrl = String(reader.result || "");
-                    setForm((current) => ({
-                      ...current,
-                      logoName: file.name,
-                      logoDataUrl: dataUrl,
-                    }));
-                    setLogoPreview(dataUrl);
-                    setError("");
-                  };
-                  reader.readAsDataURL(file);
-                }}
-              />
-            )}
-            {step === 4 && (
+            {step === 2 && (
               <Section
                 title="Choose your plan"
                 sub="Start with a 30-day free trial. No credit card required."
@@ -634,197 +549,5 @@ function SelectInput({
         ))}
       </SearchSelect>
     </label>
-  );
-}
-
-function HoursStep({
-  hours,
-  onChange,
-}: {
-  hours: WorkingHour[];
-  onChange: (hours: WorkingHour[]) => void;
-}) {
-  const applyAll = (start: string, end: string) => {
-    onChange(hours.map((day) => ({ ...day, enabled: true, start, end })));
-  };
-  const applyWeekdays = (start: string, end: string) => {
-    onChange(
-      hours.map((day, index) => ({
-        ...day,
-        enabled: index < 5,
-        start: index < 5 ? start : day.start,
-        end: index < 5 ? end : day.end,
-      })),
-    );
-  };
-  const updateDay = (key: WorkingHour["key"], patch: Partial<WorkingHour>) => {
-    onChange(
-      hours.map((day) => (day.key === key ? { ...day, ...patch } : day)),
-    );
-  };
-
-  return (
-    <Section
-      title="Working hours"
-      sub="Set booking availability once, then adjust individual days only where needed."
-    >
-      <div className="mb-5 flex flex-wrap gap-2">
-        <ActionButton
-          type="button"
-          onClick={() => applyWeekdays("08:00", "17:00")}
-          className="inline-flex items-center gap-2 rounded-md border border-border bg-white px-3 py-2 text-[13px] font-medium text-navy hover:bg-blue-tint"
-        >
-          <Clock className="h-4 w-4 text-blue" />
-          Apply 08:00-17:00 weekdays
-        </ActionButton>
-        <ActionButton
-          type="button"
-          onClick={() => applyAll("08:00", "13:00")}
-          className="inline-flex items-center gap-2 rounded-md border border-border bg-white px-3 py-2 text-[13px] font-medium text-navy hover:bg-blue-tint"
-        >
-          <Clock className="h-4 w-4 text-blue" />
-          Apply to whole week
-        </ActionButton>
-        <ActionButton
-          type="button"
-          onClick={() =>
-            onChange(
-              hours.map((day, index) => ({ ...day, enabled: index < 5 })),
-            )
-          }
-          className="rounded-md border border-border bg-white px-3 py-2 text-[13px] font-medium text-navy hover:bg-blue-tint"
-        >
-          Close weekends
-        </ActionButton>
-      </div>
-      <div className="space-y-2">
-        {hours.map((day) => (
-          <div
-            key={day.key}
-            className={`grid gap-3 rounded-md border px-4 py-3 md:grid-cols-[minmax(150px,1fr)_140px_24px_140px] md:items-center ${
-              day.enabled
-                ? "border-border bg-white"
-                : "border-border bg-muted/50"
-            }`}
-          >
-            <label className="flex items-center gap-2 text-[13px] font-medium text-navy">
-              <input
-                type="checkbox"
-                checked={day.enabled}
-                onChange={(e) =>
-                  updateDay(day.key, { enabled: e.target.checked })
-                }
-                className="rounded"
-              />
-              <span className="hidden sm:inline">{day.label}</span>
-              <span className="sm:hidden">{day.short}</span>
-            </label>
-            <input
-              type="time"
-              aria-label={`${day.label} opening time`}
-              value={day.start}
-              disabled={!day.enabled}
-              onChange={(e) => updateDay(day.key, { start: e.target.value })}
-              className="w-full rounded-md border border-border bg-white px-2 py-1.5 text-[13px] disabled:bg-muted"
-            />
-            <span className="hidden text-center text-muted-foreground md:block">
-              to
-            </span>
-            <input
-              type="time"
-              aria-label={`${day.label} closing time`}
-              value={day.end}
-              disabled={!day.enabled}
-              onChange={(e) => updateDay(day.key, { end: e.target.value })}
-              className="w-full rounded-md border border-border bg-white px-2 py-1.5 text-[13px] disabled:bg-muted"
-            />
-          </div>
-        ))}
-      </div>
-    </Section>
-  );
-}
-
-function BrandingStep({
-  companyProfile,
-  logoName,
-  logoPreview,
-  onProfileChange,
-  onLogoChange,
-}: {
-  companyProfile: string;
-  logoName: string;
-  logoPreview: string;
-  onProfileChange: (value: string) => void;
-  onLogoChange: (file: File | null) => void;
-}) {
-  return (
-    <Section
-      title="Branding"
-      sub="Add the practice profile and logo patients will recognise."
-    >
-      <div className="register-branding-grid">
-        <label className="flex min-h-44 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-border bg-white p-5 text-center hover:border-blue hover:bg-blue-tint">
-          {logoPreview ? (
-            <img
-              src={logoPreview}
-              alt=""
-              className="h-24 w-24 rounded-md object-contain"
-            />
-          ) : (
-            <span className="flex h-16 w-16 items-center justify-center rounded-md bg-blue-tint text-blue">
-              <Upload className="h-7 w-7" />
-            </span>
-          )}
-          <span className="mt-3 text-[13px] font-medium text-navy">
-            {logoName || "Upload logo"}
-          </span>
-          <span className="mt-1 text-[12px] text-muted-foreground">
-            PNG, JPG or WebP, up to 2 MB
-          </span>
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="sr-only"
-            onChange={(event) => onLogoChange(event.target.files?.[0] ?? null)}
-          />
-        </label>
-
-        <label className="block">
-          <span className="text-[12.5px] font-medium text-navy">
-            Company profile
-          </span>
-          <textarea
-            value={companyProfile}
-            onChange={(event) => onProfileChange(event.target.value)}
-            placeholder="A short profile of the practice, services, and patient care focus."
-            className="mt-1.5 min-h-44 block w-full rounded-md border border-border bg-white px-3 py-2.5 text-[13.5px] outline-none focus:border-blue"
-          />
-        </label>
-      </div>
-      <div className="mt-5 rounded-lg border border-border bg-white p-4">
-        <div className="mb-3 flex items-center gap-2 text-[12.5px] font-semibold text-navy">
-          <Building2 className="h-4 w-4 text-blue" />
-          Booking profile preview
-        </div>
-        <div className="flex items-start gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-blue-tint">
-            {logoPreview ? (
-              <img
-                src={logoPreview}
-                alt=""
-                className="h-10 w-10 object-contain"
-              />
-            ) : (
-              <Building2 className="h-5 w-5 text-blue" />
-            )}
-          </div>
-          <p className="text-[13px] text-muted-foreground">
-            {companyProfile.trim() ||
-              "Your practice profile will appear here once you add it."}
-          </p>
-        </div>
-      </div>
-    </Section>
   );
 }
