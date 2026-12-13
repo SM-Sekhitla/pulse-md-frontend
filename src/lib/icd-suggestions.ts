@@ -60,10 +60,12 @@ export function suggestIcdCodes(
     limit?: number;
     halfLifeDays?: number;
     exclude?: string[];
+    /** Top up from the generic starter list when there is little history (default true). */
+    starters?: boolean;
     now?: number;
   } = {},
 ): Icd10Code[] {
-  const { limit = 4, halfLifeDays = 90, exclude = [], now = Date.now() } = options;
+  const { limit = 4, halfLifeDays = 90, exclude = [], starters = true, now = Date.now() } = options;
   const excluded = new Set(exclude);
   const stats = new Map<
     string,
@@ -100,7 +102,7 @@ export function suggestIcdCodes(
     .map((item) => item.entry)
     .slice(0, limit);
 
-  if (learned.length >= limit) return learned;
+  if (learned.length >= limit || !starters) return learned;
   const have = new Set(learned.map((entry) => entry.code));
   for (const entry of STARTER_ICD_CODES) {
     if (learned.length >= limit) break;

@@ -21,8 +21,7 @@ import { usePracticeDiscipline } from "@/services/tariff";
  * Search the South African ICD-10 list (MIT) on the server and pick one code.
  * Only codes schemes accept can be chosen, so there is no free-text entry.
  * Codes that cannot be a main diagnosis are marked "Secondary only".
- * When the practice's discipline has a specialty, only that specialty's codes are
- * listed until the user asks for all codes.
+ * When the practice's discipline has a specialty, only that specialty's codes can be found.
  */
 export function Icd10Picker({
   value,
@@ -62,7 +61,7 @@ export function Icd10Picker({
     if (isError) empty = "Codes could not be loaded. Try again.";
     else if (isLoading) empty = "Searching...";
     else if (scope.only)
-      empty = `No ${scope.label} codes match. Show all codes to search the whole list.`;
+      empty = `No ${scope.label} codes match.`;
     else empty = "No ICD-10 codes match.";
   }
 
@@ -144,27 +143,27 @@ export function Icd10Picker({
 export type Icd10Scope = {
   /** The practice's ICD-10 specialty label, or "" for disciplines that see every code. */
   label: string;
+  /** The practice's specialty key, if its discipline has one. */
+  specialty?: string;
+  /** Always true when there is a specialty: other codes cannot be searched for or added. */
   only: boolean;
-  setOnly: (only: boolean) => void;
   search: { specialty?: string; only: boolean };
 };
 
-/** Whether ICD-10 search is limited to the practice's specialty. It is, by default,
- * when the practice's BHF discipline has one (general practice has none). */
+/** ICD-10 search is limited to the practice's specialty when its BHF discipline has one
+ * (general practice has none, so it sees every code). There is no way to widen it. */
 export function useIcd10Scope(): Icd10Scope {
   const discipline = usePracticeDiscipline();
-  const [all, setAll] = useState(false);
   const specialty = discipline?.specialty ?? undefined;
-  const only = Boolean(specialty) && !all;
   return {
     label: discipline?.specialtyLabel ?? "",
-    only,
-    setOnly: (value) => setAll(!value),
-    search: { specialty, only },
+    specialty,
+    only: Boolean(specialty),
+    search: { specialty, only: Boolean(specialty) },
   };
 }
 
-/** One line saying which codes the search covers, with a switch to the other. */
+/** One line saying the search is limited to the practice's discipline. */
 export function Icd10ScopeBar({
   scope,
   className = "",
@@ -175,20 +174,9 @@ export function Icd10ScopeBar({
   if (!scope.label) return null;
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-[12px] text-muted-foreground ${className}`}
+      className={`px-3 py-1.5 text-[12px] text-muted-foreground ${className}`}
     >
-      <span>
-        {scope.only
-          ? `Showing ${scope.label} codes only`
-          : "Showing every ICD-10 code"}
-      </span>
-      <button
-        type="button"
-        className="font-medium text-blue hover:underline"
-        onClick={() => scope.setOnly(!scope.only)}
-      >
-        {scope.only ? "Show all codes" : `Only ${scope.label}`}
-      </button>
+      Showing {scope.label} diagnosis codes only, for your discipline.
     </div>
   );
 }

@@ -365,21 +365,29 @@ function NewInvoiceModal({
     enabled: usedIcdCodes.length > 0,
     staleTime: Infinity,
   });
+  const icdScope = useIcd10Scope();
+  // Only diagnoses in the practice's discipline are suggested, and the generic starter
+  // list is for practices whose discipline has no specialty.
   const suggestedIcd = useMemo(
     () =>
       suggestIcdCodes(
         invoiceData.invoices,
         new Map(
-          (validUsedIcd.data ?? []).map((entry) => [
-            entry.code,
-            toIcdCode(entry),
-          ]),
+          (validUsedIcd.data ?? [])
+            .filter(
+              (entry) =>
+                !icdScope.specialty ||
+                entry.specialties.includes(icdScope.specialty),
+            )
+            .map((entry) => [entry.code, toIcdCode(entry)]),
         ),
-        { exclude: icdCodes.map((item) => item.code) },
+        {
+          exclude: icdCodes.map((item) => item.code),
+          starters: !icdScope.specialty,
+        },
       ),
-    [invoiceData.invoices, validUsedIcd.data, icdCodes],
+    [invoiceData.invoices, validUsedIcd.data, icdCodes, icdScope.specialty],
   );
-  const icdScope = useIcd10Scope();
   const icdSearch = useIcd10Search(icdQuery, { limit: 8, ...icdScope.search });
   const [tariffs, setTariffs] = useState<TariffLine[]>([]);
   const [privateAmount, setPrivateAmount] = useState("");
@@ -647,7 +655,7 @@ function NewInvoiceModal({
                     : icdSearch.isLoading
                       ? "Searching..."
                       : icdScope.only
-                        ? `No ${icdScope.label} codes match. Show all codes to search the whole list.`
+                        ? `No ${icdScope.label} codes match.`
                         : "No ICD-10 codes match."}
                 </div>
               )}
@@ -834,6 +842,20 @@ function TariffEditor({
       ),
     [invoiceData.invoices, validUsed.data, ratedCodes.data, tariffs],
   );
+  // Lines whose code the practice's discipline does not list (for example from before the
+  // discipline was set): they cannot be claimed, so they are marked until removed.
+  const lineCodes = useMemo(() => tariffs.map((row) => row.code), [tariffs]);
+  const lineCheck = useQuery({
+    queryKey: ["tariff-lookup", lineCodes],
+    queryFn: () => tariffService.lookup(lineCodes),
+    enabled: lineCodes.length > 0,
+    staleTime: 60_000,
+  });
+  const notListed = useMemo(() => {
+    if (!lineCheck.data) return new Set<string>();
+    const listed = new Set(lineCheck.data.map((entry) => entry.code));
+    return new Set(lineCodes.filter((code) => !listed.has(code)));
+  }, [lineCheck.data, lineCodes]);
   const addCode = (entry: {
     code: string;
     description: string;
@@ -921,7 +943,7 @@ function TariffEditor({
             {tariffs.map((row, index) => (
               <tr
                 key={`${row.code}-${index}`}
-                className="border-t border-border"
+                className={`border-t border-border ${notListed.has(row.code) ? "bg-red-50" : ""}`}
               >
                 <td className="px-3 py-2 font-mono font-semibold text-navy">
                   {row.code}
@@ -980,6 +1002,15 @@ function TariffEditor({
       {tariffs.length === 0 && (
         <p className="mt-2 text-[12.5px] text-muted-foreground">
           No tariff codes yet. Add the codes for this consultation.
+        </p>
+      )}
+      {notListed.size > 0 && (
+        <p className="mt-2 text-[12.5px] text-red-700" role="alert">
+          {[...notListed].join(", ")}{" "}
+          {notListed.size === 1 ? "is" : "are"} not in the tariff list for your
+          discipline, so {notListed.size === 1 ? "it" : "they"} cannot be
+          claimed. Remove {notListed.size === 1 ? "it" : "them"} and add a
+          listed code.
         </p>
       )}
       {tariffs.some((row) => !(row.rate > 0)) && (
