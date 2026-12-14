@@ -79,6 +79,9 @@ export const patientSchema = z.object({
   lastVisit: apiDateTimeSchema.nullable().optional(),
 
   active: z.boolean(),
+
+  /** "self_registration" when the patient typed their own details through the public link. */
+  source: optionalString,
 });
 
 //

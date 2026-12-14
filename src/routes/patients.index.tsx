@@ -1,6 +1,7 @@
 import { SearchSelect } from "@/components/ui/search-select";
 import { downloadCsv } from "@/lib/csv";
 import { matchesPatient } from "@/lib/patient-search";
+import { PatientRegistrationLink } from "@/components/patient-registration-link";
 import { ActionButton } from "@/components/action-feedback";
 import { createFileRoute, Link } from "@/lib/router-compat";
 import { useEffect, useMemo, useState } from "react";
@@ -45,6 +46,7 @@ function PatientsList() {
           </h2>
         </div>
         <div className="flex gap-2">
+          <PatientRegistrationLink />
           <ActionButton
             onClick={() =>
               downloadCsv("patients.csv", [
@@ -159,6 +161,9 @@ function PatientRow({ p }: { p: Patient }) {
             </div>
             <div className="text-[11.5px] text-muted-foreground">
               {p.gender === "F" ? "Female" : "Male"}
+              {p.source === "self_registration" && (
+                <span className="ml-1.5 rounded bg-blue-tint px-1.5 py-0.5 text-blue">Self-registered</span>
+              )}
             </div>
           </div>
         </Link>

@@ -104,6 +104,9 @@ export const refreshSession = async () => {
   return refreshPromise;
 };
 
+// An error report from a signed-out page (public booking, patient registration) must not send the visitor to log in.
+const isBackgroundReport = (url?: string) => !!url?.includes("/client-errors");
+
 // Optional: automatically refresh access token on 401
 API.interceptors.response.use(
   (response) => response, // pass through successful responses
@@ -124,11 +127,11 @@ API.interceptors.response.use(
         return API(originalRequest);
       }
 
-      redirectToLogin();
+      if (!isBackgroundReport(originalRequest.url)) redirectToLogin();
       return Promise.reject(error);
     }
 
-    if (error.response?.status === 401 && originalRequest?._retry) {
+    if (error.response?.status === 401 && originalRequest?._retry && !isBackgroundReport(originalRequest.url)) {
       redirectToLogin();
     }
 

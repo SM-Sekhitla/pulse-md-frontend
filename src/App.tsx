@@ -13,6 +13,7 @@ import { Route as ChangePassword } from "./routes/change-password";
 import { Route as ResetPassword } from "./routes/reset-password";
 import { Route as Invite } from "./routes/invite.$token";
 import { Route as PracticeLogin } from "./routes/practice-login.$slug";
+import { Route as RegisterPatient } from "./routes/register-patient.$token";
 
 import { Route as Dashboard } from "./routes/dashboard";
 import { Route as Calendar } from "./routes/calendar";
@@ -131,6 +132,8 @@ export default function App() {
           <Route path="/reset-password" element={<C {...ResetPassword} />} />
           <Route path="/invite/:token" element={<C {...Invite} />} />
           <Route path="/practice/:slug/login" element={<C {...PracticeLogin} />} />
+
+          <Route path="/register-patient/:token" element={<C {...RegisterPatient} />} />
 
           <Route path="/book" element={<C {...BookList} />} />
           <Route path="/book/:slug" element={<C {...BookGP} />} />
