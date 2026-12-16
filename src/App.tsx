@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Routes, Route, useSearchParams } from "react-router-dom";
+import { Navigate, Outlet, Routes, Route, useMatch, useSearchParams } from "react-router-dom";
 import { Route as Consultation } from "./routes/consultation";
 import { getLoginRoute } from "@/lib/auth-routing";
 import { Toaster } from "@/components/ui/sonner";
@@ -116,10 +116,13 @@ function ProtectedDataLayout() {
 }
 
 export default function App() {
+  // Patients have no use for the build number, and it sits on top of the form's buttons.
+  const publicForm = useMatch("/register-patient/:token");
+
   return (
     <>
       <Toaster />
-      <VersionBadge/>
+      {!publicForm && <VersionBadge/>}
       <AuthProvider>
         <Routes>
           <Route path="/" element={<C {...Landing} />} />
